@@ -1384,16 +1384,6 @@ body.layout #layoutHint{display:block}
     beep(64, 0.9, 'sine', 0.13, 30);
     setTimeout(function () { beep(96, 0.5, 'triangle', 0.07, 42); }, 90);
   }
-  // 尸王投掷：起手一声闷响 + 破空的风声
-  function sfxBossThrow() {
-    beep(96, 0.22, 'square', 0.07, 54);
-    setTimeout(function () { beep(320, 0.3, 'sawtooth', 0.035, 180); }, 120);
-  }
-  // 石块砸地：短促的低频砸夯
-  function sfxRockHit() {
-    beep(58, 0.3, 'sine', 0.12, 30);
-    beep(150, 0.16, 'square', 0.05, 70);
-  }
   // 开箱：木锁弹开 + 三颗金色音符往上跳
   function sfxChest() {
     beep(180, 0.06, 'square', 0.06, 110);
@@ -2602,72 +2592,13 @@ body.layout #layoutHint{display:block}
     }
   }
 
-  // 投掷：尸王掰下石块抛过来，抛物线砸在玩家附近，落点溅土并带范围伤害
-  const rocks = [];
-  const rockGeo = new THREE.IcosahedronGeometry(0.45, 0);
-  const rockMat = new THREE.MeshToonMaterial({ color: 0x6d5f4c });
-  function bossThrow(z) {
-    const gy = groundH(z.pos.x, z.pos.z);
-    const sx = z.pos.x, sz = z.pos.z;
-    const sy = gy + (z.def.scale || 1) * 1.25;
-    // 预判玩家一点位移
-    const tx = player.pos.x + player.vel.x * 0.45;
-    const tz = player.pos.z + player.vel.z * 0.45;
-    const ty = groundH(tx, tz) + 0.5;
-    const dist = Math.hypot(tx - sx, tz - sz) || 1;
-    const T = Math.max(0.5, Math.min(1.7, dist / 26));
-    const g = 24;
-    const m = new THREE.Mesh(rockGeo, rockMat);
-    m.position.set(sx, sy, sz);
-    m.scale.setScalar(1.1 + Math.random() * 0.35);
-    scene.add(m);
-    rocks.push({
-      mesh: m,
-      vel: new THREE.Vector3((tx - sx) / T, (ty - sy + 0.5 * g * T * T) / T, (tz - sz) / T),
-      g: g
-    });
-    sfxBossThrow();
-  }
-  function updateRocks(dt) {
-    for (let i = rocks.length - 1; i >= 0; i--) {
-      const r = rocks[i];
-      r.vel.y -= r.g * dt;
-      r.mesh.position.addScaledVector(r.vel, dt);
-      r.mesh.rotation.x += dt * 4.2;
-      r.mesh.rotation.z += dt * 3.1;
-      const gh = groundH(r.mesh.position.x, r.mesh.position.z);
-      if (r.mesh.position.y <= gh + 0.45) {
-        const ix = r.mesh.position.x, iz = r.mesh.position.z;
-        spawnPuff(ix, gh + 0.2, iz, 2.2);
-        spawnSoil(ix, gh, iz, 8, 0.9);
-        addDecal(ix, iz, 1.5 + Math.random() * 0.6, 0.45);
-        sfxRockHit();
-        const d = Math.hypot(player.pos.x - ix, player.pos.z - iz);
-        if (d < 3.4) {
-          damagePlayer(30);
-          player.shake = Math.max(player.shake, 0.9);
-        } else {
-          player.shake = Math.max(player.shake, 0.28);
-        }
-        scene.remove(r.mesh);
-        rocks.splice(i, 1);
-      }
-    }
-  }
-
-  // 尸王出手：音波为主，隔两下就掰块石头抛过来（贴太近就只放音波）
+  // 尸王出手：只放音波（投掷已取消）
   function updateBossAttack(z, dt, d) {
-    if (z.castCd === undefined) { z.castCd = 1.6; z.castN = 0; }
+    if (z.castCd === undefined) z.castCd = 1.6;
     z.castCd -= dt;
     if (z.castCd > 0) return;
-    z.castN = (z.castN || 0) + 1;
-    if (z.castN % 3 === 0 && d > 7 && !cellBlocked(z.pos.x, z.pos.z)) {
-      bossThrow(z);
-      z.castCd = 3.0;
-    } else {
-      bossSonic(z);
-      z.castCd = 2.8;
-    }
+    bossSonic(z);
+    z.castCd = 2.6;
   }
 
   /* ================= 血液 / 血泊 / 断肢 ================= */
@@ -4826,14 +4757,12 @@ body.layout #layoutHint{display:block}
     zombies = [];
     corpses = [];
     setBossMood(false);      // 开局天色恢复正常
-    // 尸王的音波与石块一并清场
+    // 尸王的音波一并清场
     for (let si = sonicWaves.length - 1; si >= 0; si--) {
       scene.remove(sonicWaves[si].dome); scene.remove(sonicWaves[si].ring);
       sonicWaves[si].dome.material.dispose(); sonicWaves[si].ring.material.dispose();
     }
     sonicWaves.length = 0;
-    for (let ri = rocks.length - 1; ri >= 0; ri--) { scene.remove(rocks[ri].mesh); }
-    rocks.length = 0;
 
     restoreGaps();
 
@@ -4931,7 +4860,6 @@ body.layout #layoutHint{display:block}
 
     updateZombies(dt);
     updateSonic(dt);
-    updateRocks(dt);
     updateGibs(dt);
     updateBloodBits(dt);
     updateScreamFx(dt);
