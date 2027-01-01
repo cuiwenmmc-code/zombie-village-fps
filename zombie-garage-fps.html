@@ -2558,7 +2558,7 @@ body.layout #layoutHint{display:block}
     scene.add(ring);
     sonicWaves.push({
       dome: dome, ring: ring, x: z.pos.x, z: z.pos.z, y: gy,
-      r: 1.0, maxR: 38, dmg: 22, hit: false, t: 0
+      r: 1.0, maxR: 8, dmg: 22, hit: false, t: 0
     });
     sfxBossSonic();
     player.shake = Math.max(player.shake, 0.4);
@@ -2568,7 +2568,7 @@ body.layout #layoutHint{display:block}
     for (let i = sonicWaves.length - 1; i >= 0; i--) {
       const w = sonicWaves[i];
       w.t += dt;
-      w.r += 24 * dt;
+      w.r += 16 * dt;
       const k = w.r / w.maxR;
       w.dome.scale.set(w.r, w.r * 0.86, w.r);
       w.ring.scale.setScalar(w.r);
@@ -4477,8 +4477,8 @@ body.layout #layoutHint{display:block}
       const buff = z.buffT > 0 ? 1.35 : 1;
       if (z.buffT > 0) z.buffT -= dt;
       const spd = z.speed * buff * (wave.slow ? 0.5 : 1) * (inWater(z.pos.x, z.pos.z) ? 0.7 : 1);
-      // 尸王是远程的：冲到十来米就停住，绕着玩家横着走，用音波和投掷打
-      const stopD = (z.def && z.def.boss) ? 9.5 : 0.85;
+      // 尸王是远程的：冲到六米多就停住（音波只有 8 米，站太远打不到），绕着玩家横着走
+      const stopD = (z.def && z.def.boss) ? 6.2 : 0.85;
       if (d > stopD) {
         const nx = z.pos.x + dirx * spd * dt;
         const nz = z.pos.z + dirz * spd * dt;
