@@ -2143,7 +2143,7 @@ body.layout #layoutHint{display:block}
     if (type === 'boss') {
       sfxBossRoar();
       player.shake = Math.max(player.shake, 1.1);
-      addFeed('尸王 · 破门而入', false);
+      addFeed('尸王 · 破门而入', false, true);
     }
   }
 
@@ -2271,7 +2271,7 @@ body.layout #layoutHint{display:block}
       const spot = pickChestSpot();
       if (spot) { makeChest(spot.x, spot.z); dropped = true; }
     }
-    addFeed('尸王 倒下 · 回血 +' + healed + (dropped ? ' · 掉落宝箱' : ''), true);
+    addFeed('尸王 倒下 · 回血 +' + healed + (dropped ? ' · 掉落宝箱' : ''), true, true);
     sfxChest();
     player.shake = Math.max(player.shake, 0.8);
   }
@@ -2748,6 +2748,12 @@ body.layout #layoutHint{display:block}
     const birds = (n >= 2 && birdsEnabled) ? Math.min(5, 2 + Math.floor((n - 2) / 2)) : 0;
     // 每三波一只尸王：第 3、6、9… 波压场
     const bosses = (n % 3 === 0) ? (n >= 9 ? 2 : 1) : 0;
+    // 有尸王的波次是单挑：整波只刷尸王，不给小怪和尸鸦
+    if (bosses > 0) {
+      const only = [];
+      for (let i = 0; i < bosses; i++) only.push('boss');
+      return only;
+    }
     const special = [];
     for (let i = 0; i < bosses; i++) special.push('boss');
     for (let i = 0; i < runners; i++) special.push('runner');
@@ -2775,10 +2781,16 @@ body.layout #layoutHint{display:block}
     wave.spawnTimer = 0.2;
     const cnt = {};
     wave.queue.forEach(function (t) { cnt[t] = (cnt[t] || 0) + 1; });
-    const extra = Object.keys(cnt).filter(function (t) { return t !== 'walker'; })
-      .map(function (t) { return ZTYPES[t].name + '×' + cnt[t]; }).join(' · ');
-    showBanner('ROUND', String(wave.index),
-      '僵尸数量 ' + wave.total + (extra ? ' · ' + extra : ''));
+    const bossOnly = wave.queue.length > 0 && wave.queue.every(function (t) { return t === 'boss'; });
+    let sub;
+    if (bossOnly) {
+      sub = cnt.boss > 1 ? '尸王独占 · 两只' : '尸王独占此波';
+    } else {
+      const extra = Object.keys(cnt).filter(function (t) { return t !== 'walker'; })
+        .map(function (t) { return ZTYPES[t].name + '×' + cnt[t]; }).join(' · ');
+      sub = '僵尸数量 ' + wave.total + (extra ? ' · ' + extra : '');
+    }
+    showBanner('ROUND', String(wave.index), sub);
     refillChests();      // 每波开场把箱子补满
   }
 
@@ -3743,10 +3755,10 @@ body.layout #layoutHint{display:block}
     setTimeout(function () { ui.hit.style.opacity = '0'; ui.hit.style.transition = 'opacity .18s'; }, 90);
   }
 
-  function addFeed(text, head) {
+  function addFeed(text, head, noScore) {
     const d = document.createElement('div');
     d.className = 'fi' + (head ? ' head' : '');
-    d.innerHTML = text + '  <b>+' + (head ? '100' : '10') + '</b>';
+    d.innerHTML = noScore ? text : (text + '  <b>+' + (head ? '100' : '10') + '</b>');
     ui.feed.appendChild(d);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2600);
     while (ui.feed.children.length > 5) ui.feed.removeChild(ui.feed.firstChild);
