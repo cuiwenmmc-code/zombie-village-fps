@@ -96,14 +96,15 @@ canvas{display:block;position:fixed;inset:0}
 #bossLbl{position:absolute;left:50%;top:-18px;transform:translateX(-50%);font-size:11px;letter-spacing:.4em;color:#f0b9a2;white-space:nowrap}
 
 /* ================= 覆盖层 ================= */
-.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;
   background:radial-gradient(ellipse at center,rgba(8,20,14,.82),rgba(3,7,6,.96));
   -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);cursor:pointer;
   overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .overlay.hidden{display:none}
 .panel{width:min(520px,88vw);padding:34px 34px 30px;border:1px solid rgba(120,220,165,.24);
   background:linear-gradient(180deg,rgba(12,26,19,.92),rgba(7,14,11,.94));
-  box-shadow:0 24px 70px rgba(0,0,0,.6);text-align:left;margin:auto;flex:none}
+  box-shadow:0 24px 70px rgba(0,0,0,.6);text-align:left;margin:auto;flex:none;
+  max-height:calc(100vh - 18px);overflow-y:auto;overscroll-behavior:contain}
 .panel .kicker{font-size:11px;letter-spacing:.42em;color:#6f9c82}
 .panel h1{font-size:32px;font-weight:800;letter-spacing:.04em;margin:10px 0 4px;color:#eaf9ef}
 .panel h1 span{color:#7cf0a8}
@@ -288,6 +289,18 @@ html,body{background:#e7efe6;color:#4a3b32;
 .panel ul li.dim{opacity:.42}
 .panel ul li.dim span{color:#9a8a76}
 
+/* ================= 选关（临时功能） ================= */
+.levelRow{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:300px}
+.levelRow button{width:32px;height:29px;padding:0;border-radius:9px;cursor:pointer;
+  border:1px solid rgba(124,98,70,.38);background:rgba(255,255,255,.72);
+  color:#4a3b32;font-family:inherit;font-size:12px;font-weight:700;
+  -webkit-tap-highlight-color:transparent;transition:background .15s ease,color .15s ease}
+.levelRow button.bossLv{border-color:rgba(160,60,40,.52);color:#a8402c}
+.levelRow button.on{background:linear-gradient(180deg,#84b167,#5f8f47);border-color:#4e7a3a;color:#fbfff2}
+.levelRow button.on.bossLv{background:linear-gradient(180deg,#c1573c,#96402c);border-color:#8d3a26;color:#fff3ea}
+.levelRow button:active{transform:scale(.96)}
+#saveNote{margin:10px 0 0}
+
 /* ================= 强制横屏：竖着拿手机时把画面整体转 90° ================= */
 html.force-rot-root{overflow:hidden;width:100vw;height:100vh;background:#0b0f0c}
 body.force-rot{position:fixed;top:0;left:0;width:100vh;height:100vw;overflow:hidden;
@@ -295,7 +308,7 @@ body.force-rot{position:fixed;top:0;left:0;width:100vh;height:100vw;overflow:hid
   background:#0b0f0c}
 
 /* 横屏手机这种矮屏：开始面板压紧，尽量一屏放得下（强制横屏时同样适用） */
-@media (max-height:820px){
+@media (max-height:900px){
   .panel{padding:22px 26px 20px}
   .panel h1{font-size:27px}
   .panel .desc{font-size:12.5px;line-height:1.68;margin:8px 0 13px}
@@ -441,7 +454,17 @@ body.layout #layoutHint{display:block}
     </div>
     <div class="ctaRow">
       <div class="cta">点击开始游戏</div>
+      <div class="cta ghost" id="btnLoadSave" style="display:none">读取存档</div>
       <div class="cta ghost" id="btnLayoutStart" style="display:none">调整按键位置</div>
+    </div>
+    <div class="menuOpts levelBox">
+      <div class="menuOpt" id="levelOpt">
+        <div>
+          <div class="optT">选关 · 临时</div>
+          <div class="optS" id="levelNote">从第 1 波开始</div>
+        </div>
+        <div class="levelRow" id="levelRow"></div>
+      </div>
     </div>
     <ul>
       <li id="liMove"><span>移动</span>W A S D ／ 冲刺 Shift ／ 跳跃 空格</li>
@@ -467,6 +490,8 @@ body.layout #layoutHint{display:block}
     <div class="kicker">PAUSED</div>
     <h1>已<span>暂停</span></h1>
     <p class="desc" id="pauseDesc">鼠标指针已释放。点击任意处继续战斗。</p>
+    <div class="cta ghost" id="btnSaveGame">保存进度</div>
+    <p class="desc" id="saveNote">存档记下当前波次、血量与弹药 · 开始界面可读档</p>
     <div class="cta">点击继续</div>
     <div class="cta ghost" id="btnLayout" style="display:none">调整按键位置</div>
     <div class="foot" id="pauseFoot">按 Esc 可随时释放鼠标</div>
@@ -2359,9 +2384,16 @@ body.layout #layoutHint{display:block}
     spawnPuff(gx - 0.45, gy, gz + 0.35, bulk * 0.8);
     spawnSoil(gx, gy, gz, 10 + Math.round(bulk * 5), bulk);
     if (type === 'boss') {
+      // 尸王成长：第几次现身就乘几次，血量 +20%／次、移速 +10%／次
+      bossCount += 1;
+      const k = bossCount - 1;
+      z.hpMax = Math.round(ZTYPES.boss.hp * Math.pow(BOSS_HP_STEP, k));
+      z.hp = z.hpMax;
+      z.speed = ZTYPES.boss.speed * Math.pow(BOSS_SPD_STEP, k);
       sfxBossRoar();
       player.shake = Math.max(player.shake, 1.1);
-      addFeed('尸王 · 破土而出', false, true);
+      addFeed('尸王 · 第 ' + bossCount + ' 次现身 · 血 ×' + Math.pow(BOSS_HP_STEP, k).toFixed(2) +
+        ' · 速 ×' + Math.pow(BOSS_SPD_STEP, k).toFixed(2), false, true);
     }
   }
 
@@ -3161,6 +3193,14 @@ body.layout #layoutHint{display:block}
     state: 'idle', timer: 2.5, spawnTimer: 0, queue: [], gapTurn: 0, slow: false
   };
   let killsTotal = 0, headTotal = 0;
+  // 本局尸王现身次数：每多出现一次，血量 ×1.2、移速 ×1.1（越往后越难啃）
+  let bossCount = 0;
+  const BOSS_HP_STEP = 1.2, BOSS_SPD_STEP = 1.1;
+  function bossesBefore(n) {      // 第 n 波之前一共出现过几次尸王（选关跳波时用来补齐成长）
+    let c = 0;
+    for (let w = 3; w < n; w += 3) c += (w >= 9 ? 2 : 1);
+    return c;
+  }
 
   function buildQueue(n) {
     const total = C.wave.base + C.wave.step * (n - 1);
@@ -3324,6 +3364,7 @@ body.layout #layoutHint{display:block}
     tryLockLandscape();
     if (!pad.connected) requestLock();     // 用手柄玩就不抢鼠标锁
     resetGame();
+    if (startWaveNo > 1) applyStartWave(startWaveNo);   // 选关：直接从这一波开场
   }
 
   function togglePause() {
@@ -3341,7 +3382,8 @@ body.layout #layoutHint{display:block}
 
   ui.start.addEventListener('click', startGame);
 
-  ui.pause.addEventListener('click', function () {
+  ui.pause.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('#btnSaveGame')) return;   // 点存档不算“继续”
     ui.pause.classList.add('hidden');
     state = 'playing';
     if (!pad.connected) requestLock();
@@ -3444,6 +3486,170 @@ body.layout #layoutHint{display:block}
     ui.optLand.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
   }
   syncLandToggle();
+
+  /* ================= 选关（临时功能） ================= */
+  const LEVEL_MAX = 15;
+  let startWaveNo = 1;
+  const levelRow = document.getElementById('levelRow');
+  const levelNote = document.getElementById('levelNote');
+
+  function syncLevelRow() {
+    if (levelRow) {
+      for (let i = 0; i < levelRow.children.length; i++) {
+        const b = levelRow.children[i];
+        b.classList.toggle('on', Number(b.dataset.wave) === startWaveNo);
+      }
+    }
+    if (levelNote) {
+      const bossy = startWaveNo % 3 === 0;
+      levelNote.textContent = startWaveNo <= 1 ? '从头开始'
+        : ('第 ' + startWaveNo + ' 波' + (bossy ? ' · 尸王' : ''));
+    }
+    const cta = document.querySelector('#startOverlay .ctaRow .cta');
+    if (cta && !cta.classList.contains('ghost')) {
+      cta.textContent = startWaveNo <= 1 ? '点击开始游戏' : ('从第 ' + startWaveNo + ' 波开始');
+    }
+  }
+
+  (function buildLevelRow() {
+    if (!levelRow) return;
+    for (let n = 1; n <= LEVEL_MAX; n++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.wave = String(n);
+      b.textContent = String(n);
+      if (n % 3 === 0) b.className = 'bossLv';       // 尸王波标红
+      b.title = '第 ' + n + ' 波' + (n % 3 === 0 ? '（尸王波）' : '');
+      levelRow.appendChild(b);
+    }
+    levelRow.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const b = e.target.closest('button');
+      if (!b) return;
+      startWaveNo = Number(b.dataset.wave) || 1;
+      syncLevelRow();
+    });
+    levelRow.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    levelRow.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+  })();
+  syncLevelRow();
+
+  // 按选关（或读档）决定从哪一波开场；顺手把之前该出的尸王次数补齐，成长值才对
+  function applyStartWave(n) {
+    const w = Math.max(1, n | 0);
+    wave.index = w - 1;
+    wave.timer = 1.8;
+    bossCount = bossesBefore(w);
+  }
+
+  /* ================= 存档 / 读档 ================= */
+  const SAVE_KEY = 'huangcun-fps.save.v1';
+  const btnSaveGame = document.getElementById('btnSaveGame');
+  const btnLoadSave = document.getElementById('btnLoadSave');
+  const saveNoteEl = document.getElementById('saveNote');
+
+  function readSave() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (err) { s = null; }
+    if (!s || s.v !== 1) return null;
+    return s;
+  }
+
+  function refreshSaveButtons() {
+    const s = readSave();
+    if (btnLoadSave) {
+      btnLoadSave.style.display = s ? '' : 'none';
+      if (s) btnLoadSave.textContent = '读取存档 · 第 ' + Math.max(1, s.wave || 1) + ' 波';
+    }
+  }
+
+  function saveGame() {
+    const s = {
+      v: 1, at: Date.now(),
+      wave: Math.max(1, wave.index),
+      hp: Math.round(player.hp),
+      kills: killsTotal, heads: headTotal, bossCount: bossCount,
+      x: player.pos.x, z: player.pos.z,
+      gunIdx: gun.idx,
+      mags: gun.slots.map(function (g) { return Math.max(0, Math.round(g.mag)); }),
+      reserves: gun.slots.map(function (g) { return isFinite(g.reserve) ? Math.max(0, Math.round(g.reserve)) : 0; }),
+      level: startWaveNo
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (err) {}
+    if (saveNoteEl) {
+      saveNoteEl.textContent = '已存档 · 第 ' + s.wave + ' 波 · 血量 ' + s.hp + ' · 开始界面可读档';
+    }
+    refreshSaveButtons();
+    sfxChest();
+  }
+
+  function applySave(s) {
+    resetGame();
+    wave.index = Math.max(0, (s.wave || 1) - 1);
+    wave.timer = 2.0;
+    player.hp = Math.max(1, Math.min(player.maxHp, s.hp || player.maxHp));
+    killsTotal = s.kills || 0;
+    headTotal = s.heads || 0;
+    bossCount = s.bossCount || 0;
+    if (typeof s.x === 'number' && typeof s.z === 'number' &&
+        insideMap(s.x, s.z) > 0 && !cellBlocked(s.x, s.z)) {
+      player.pos.set(s.x, 0, s.z);
+      player.eye = groundH(s.x, s.z) + C.player.height;
+      camera.position.set(player.pos.x, player.eye, player.pos.z);
+    }
+    const gi = Math.max(0, Math.min(WEAPONS.length - 1, s.gunIdx || 0));
+    for (let i = 0; i < WEAPONS.length; i++) {
+      if (s.mags && typeof s.mags[i] === 'number') {
+        gun.slots[i].mag = Math.max(0, Math.min(WEAPONS[i].magMax, Math.round(s.mags[i])));
+      }
+      if (s.reserves && typeof s.reserves[i] === 'number' && !C.gun.infiniteReserve) {
+        gun.slots[i].reserve = Math.max(0, Math.min(C.gun.reserveMax, Math.round(s.reserves[i])));
+      }
+    }
+    gun.idx = gi;
+    gun.mag = gun.slots[gi].mag;
+    gun.reserve = gun.slots[gi].reserve;
+    gunCur.visible = false;
+    gunCur = GUN_MODELS[gi];
+    gunCur.visible = true;
+    if (ui.weaponName) ui.weaponName.textContent = curW().name;
+    updateSwapLabel();
+    updateHUD();
+  }
+
+  function startFromMenuWithSave() {
+    const s = readSave();
+    if (!s || state !== 'menu') return;
+    initAudio();
+    ui.start.classList.add('hidden');
+    state = 'playing';
+    applyOrientation();
+    tryLockLandscape();
+    if (!pad.connected) requestLock();
+    applySave(s);
+    showBanner('LOADED', '第 ' + Math.max(1, s.wave || 1) + ' 波', '读档继续 · 血量 ' + Math.round(player.hp));
+  }
+
+  if (btnSaveGame) {
+    btnSaveGame.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      saveGame();
+    });
+    btnSaveGame.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    btnSaveGame.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+  }
+  if (btnLoadSave) {
+    btnLoadSave.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      startFromMenuWithSave();
+    });
+    btnLoadSave.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    btnLoadSave.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+  }
+  refreshSaveButtons();
 
   // 鼠标锁丢失后，点击画面即可重新锁定
   canvas.addEventListener('click', function () {
@@ -4947,6 +5153,7 @@ body.layout #layoutHint{display:block}
     wave.slow = false;
     killsTotal = 0;
     headTotal = 0;
+    bossCount = 0;
 
     mouseDown = false;
     keys = Object.create(null);
@@ -4978,6 +5185,7 @@ body.layout #layoutHint{display:block}
     ui.death.classList.add('hidden');
     ui.pause.classList.add('hidden');
     resetGame();
+    if (startWaveNo > 1) applyStartWave(startWaveNo);   // 阵亡重开仍从选定的那一波起
     state = 'playing';
     requestLock();
   }
