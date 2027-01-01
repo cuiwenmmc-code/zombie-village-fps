@@ -144,6 +144,8 @@ canvas{touch-action:none}
 #btnDodge{right:210px;bottom:114px;width:66px;height:66px;font-size:14px;font-weight:700;
   border-color:rgba(110,150,196,.60)}
 #btnDodge.cool{opacity:.42}
+#btnKick{right:286px;bottom:74px;width:62px;height:62px;font-size:13px;font-weight:700;
+  border-color:rgba(150,196,120,.62);color:#d8efc6}
 #btnPause{right:14px;top:10px;width:38px;height:38px;font-size:13px;color:#9fc4ae}
 #rotateHint{position:fixed;left:0;right:0;bottom:0;z-index:30;text-align:center;
   font-size:12px;letter-spacing:.2em;color:#a8cbb6;background:rgba(4,10,7,.92);padding:10px 0;display:none}
@@ -156,11 +158,13 @@ canvas{touch-action:none}
   #btnSwap{width:56px;height:38px;right:114px;bottom:26px;border-radius:19px;font-size:11px}
   #btnJump{width:56px;height:56px;right:172px;bottom:22px;font-size:12px}
   #btnDodge{width:56px;height:56px;right:172px;bottom:84px;font-size:12px}
+  #btnKick{width:52px;height:52px;right:236px;bottom:62px;font-size:11px}
 }
 
 @media (max-width: 560px) and (orientation: portrait){
   #btnJump{right:auto;left:28px;bottom:184px;width:62px;height:62px}
   #btnDodge{right:auto;left:100px;bottom:184px;width:62px;height:62px}
+  #btnKick{right:auto;left:172px;bottom:184px;width:62px;height:62px}
 }
 
 /* 触屏模式下重排 HUD，避免和虚拟按键打架 */
@@ -259,6 +263,7 @@ html,body{background:#e7efe6;color:#4a3b32;
 #btnJump{border-color:rgba(124,98,70,.55)}
 #btnReload.busy{opacity:.5}
 #btnDodge{border-color:rgba(74,108,146,.62);color:#3d5470}
+#btnKick{border-color:rgba(104,140,72,.66);color:#3f5a2c}
 #btnDodge.cool{opacity:.42}
 #btnPause{color:#5b4436}
 #rotateHint{color:#4a3b32;background:rgba(240,236,220,.96)}
@@ -418,6 +423,7 @@ body.layout #layoutHint{display:block}
   <button id="btnSwap" class="tbtn">换步枪</button>
   <button id="btnJump" class="tbtn">跳</button>
   <button id="btnDodge" class="tbtn">闪避</button>
+  <button id="btnKick" class="tbtn">踢</button>
   <button id="btnPause" class="tbtn">Ⅱ</button>
 </div>
 <div id="rotateHint">建议横屏游玩</div>
@@ -479,6 +485,7 @@ body.layout #layoutHint{display:block}
     <ul>
       <li id="liMove"><span>移动</span>W A S D ／ 冲刺 Shift ／ 跳跃 空格</li>
       <li id="liJump"><span>跳跃 · 闪避</span>空格起跳 ／ C 闪避翻滚（0.32 秒无敌帧）</li>
+      <li id="liKick"><span>踢腿</span>F ／ 手柄 R3：把正面的僵尸踹飞 8 米，不掉血、不合群攻，纯推开</li>
       <li id="liShoot"><span>瞄准射击</span>鼠标左键开火 ／ 右键举枪（按下那一下锁一次最近僵尸的头）</li>
       <li id="liSwap"><span>切枪</span>1 手枪 ／ 2 步枪 ／ 3 霰弹枪 ／ Q 或滚轮循环切</li>
       <li id="liReload"><span>装填</span>各枪弹匣独立 · R 键换弹（备弹无限）</li>
@@ -543,6 +550,17 @@ body.layout #layoutHint{display:block}
     fov: 76, fovAim: 56,
     player: { height: 1.68, radius: 0.36, walk: 4.4, sprint: 1.55, aimMul: 0.5, accel: 16, jump: 9.05, gravity: 20,
       dashSpeed: 13.5, dashTime: 0.3, dashCd: 1.5, dashIframes: 0.32 },
+    // 踢腿：只把面前的僵尸踹飞，一点血都不掉
+    kick: {
+      range: 3.0,        // 够得着的距离（米）
+      cone: 0.60,        // 面前锥角的 cos 值，越小扇面越宽
+      cd: 1.1,           // 冷却（秒）
+      anim: 0.52,        // 抬腿 → 踹出 → 收腿 的总时长
+      hitAt: 0.34,       // 动作进行到这里判定命中（剩余秒数，越小越晚）
+      push: 8,           // 踹飞的水平距离（米）
+      air: 0.8,          // 空中飞行时间：配合 push 决定初速与弧线高度
+      g: 18              // 踹飞期间的等效重力
+    },
     gun: {
       infiniteReserve: true,        // 备弹无限：弹匣照常打空、照常换弹（改 false 恢复限量备弹）
       magMax: 12, reserve: 48, reserveMax: 96, resupply: 24,
@@ -572,7 +590,8 @@ body.layout #layoutHint{display:block}
     dWave: $('dWave'), dKills: $('dKills'), dHead: $('dHead'),
     touchUI: $('touchUI'), stickBase: $('stickBase'), stickKnob: $('stickKnob'),
     lookZone: $('lookZone'), btnFire: $('btnFire'), btnAim: $('btnAim'), btnReload: $('btnReload'),
-    btnSwap: $('btnSwap'), btnJump: $('btnJump'), btnDodge: $('btnDodge'), weaponName: $('weaponName'),
+    btnSwap: $('btnSwap'), btnJump: $('btnJump'), btnDodge: $('btnDodge'), btnKick: $('btnKick'),
+    weaponName: $('weaponName'),
     rotateHint: $('rotateHint'), btnPause: $('btnPause'),
     chestPrompt: $('chestPrompt'), buffBar: $('buffBar'), chestToast: $('chestToast'),
     optBird: $('optBird'), optBirdNote: $('optBirdNote'),
@@ -1400,6 +1419,9 @@ body.layout #layoutHint{display:block}
   function sfxHurt() { beep(70, 0.3, 'sawtooth', 0.1, 30); }
   function sfxHeart() { beep(48, 0.16, 'sine', 0.14, 34); }
   function sfxDodge() { beep(320, 0.14, 'triangle', 0.05, 120); }
+  // 踢腿：布料兜风的短促“呼”，踹中时再补一记闷响
+  function sfxKick() { beep(300, 0.13, 'triangle', 0.045, 90); }
+  function sfxKickHit() { beep(120, 0.13, 'sine', 0.09, 52); beep(64, 0.16, 'sawtooth', 0.05, 38); }
   function sfxLand() { beep(85, 0.1, 'sine', 0.06, 45); }
   function sfxMagOut() { beep(300, 0.05, 'square', 0.045, 160); beep(150, 0.05, 'triangle', 0.035, 90); }
   function sfxMagIn() { beep(420, 0.045, 'square', 0.05, 260); beep(640, 0.03, 'triangle', 0.03, 500); }
@@ -1442,7 +1464,8 @@ body.layout #layoutHint{display:block}
     eye: C.player.height, vy: 0, onGround: true,
     dashT: 0, dashCd: 0, dashX: 0, dashZ: 0, iframes: 0, roll: 0, dip: 0, landT: 0,
     hp: 100, maxHp: 100,
-    lastHurt: -99, bob: 0, shake: 0
+    lastHurt: -99, bob: 0, shake: 0,
+    kickT: 0, kickCd: 0
   };
 
   /* ================= 武器表 ================= */
@@ -1748,6 +1771,46 @@ body.layout #layoutHint{display:block}
   const viewLight = new THREE.PointLight(0xfff0d8, 1.05, 3.2, 1.3);
   viewLight.position.set(0.16, 0.2, 0.06);
   camera.add(viewLight);
+
+  /* ================= 踢腿视图模型 ================= */
+  // 一条从画面下沿抬起来的右腿：大腿 → 膝盖 → 小腿 → 靴子，平时藏着，踢的时候甩进来
+  const matPants = new THREE.MeshToonMaterial({ color: 0x4a5348 });
+  const matBoot = new THREE.MeshToonMaterial({ color: 0x3a3228 });
+  const legView = new THREE.Group();
+  const legThigh = new THREE.Group();
+  legView.add(legThigh);
+  const legThighMesh = vArm(0.075, 0.062, 0.34, matPants);
+  legThighMesh.position.z = -0.17;
+  legThigh.add(legThighMesh);
+  // 裤腿褶皱：两道箍，手绘感更足
+  for (let li = 0; li < 2; li++) {
+    const ring = vInk(new THREE.Mesh(new THREE.CylinderGeometry(0.079, 0.073, 0.032, 12), matPants), 1.2);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(0, 0, -0.08 - li * 0.13);
+    legThigh.add(ring);
+  }
+  const legKnee = new THREE.Group();
+  legKnee.position.z = -0.34;
+  legThigh.add(legKnee);
+  const legShinMesh = vArm(0.062, 0.047, 0.32, matPants);
+  legShinMesh.position.z = -0.16;
+  legKnee.add(legShinMesh);
+  const legAnkle = new THREE.Group();
+  legAnkle.position.z = -0.32;
+  legKnee.add(legAnkle);
+  const legSock = vInk(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.047, 0.06, 12), matSleeve), 1.2);
+  legSock.rotation.x = Math.PI / 2;
+  legSock.position.z = -0.01;
+  legAnkle.add(legSock);
+  const legBootMesh = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.115, 0.26), matBoot), 1.12);
+  legBootMesh.position.set(0, -0.012, -0.13);
+  legAnkle.add(legBootMesh);
+  const legSoleMesh = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.04, 0.275), matGrip), 1.1);
+  legSoleMesh.position.set(0, -0.062, -0.13);
+  legAnkle.add(legSoleMesh);
+  legView.position.set(0.13, -0.62, -0.34);
+  legView.visible = false;
+  camera.add(legView);
 
   /* ================= 僵尸 ================= */
   let zombies = [];
@@ -3354,6 +3417,7 @@ body.layout #layoutHint{display:block}
       if (e.code === 'KeyQ') switchWeapon((gun.idx + 1) % WEAPONS.length);
     }
     if (e.code === 'Space' && state === 'playing') doJump();
+    if (e.code === 'KeyF' && state === 'playing') doKick();
     if ((e.code === 'KeyC' || e.code === 'KeyX') && state === 'playing') doDodge();
     if (e.code === 'KeyE' && state === 'playing') openNearChest();
     if (['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) >= 0) e.preventDefault();
@@ -3852,7 +3916,7 @@ body.layout #layoutHint{display:block}
       return d && !was;
     }
     const pA = pressed(0), pB = pressed(1), pX = pressed(2), pY = pressed(3);
-    const pLB = pressed(4), pStart = pressed(9), pL3 = pressed(10);
+    const pLB = pressed(4), pStart = pressed(9), pL3 = pressed(10), pR3 = pressed(11);
     const ltHeld = padHeld(gp, 6);
 
     if (state === 'menu') { if (pStart || pA) startGame(); return; }
@@ -3864,6 +3928,7 @@ body.layout #layoutHint{display:block}
     if (pB) doDodge();
     if (pX) startReload();
     if (pY || pL3) switchWeapon((gun.idx + 1) % WEAPONS.length);
+    if (pR3) doKick();
     if (pLB) openNearChest();
 
     // LT：按住举枪，按下的那一下锁一次头，松开解除
@@ -3945,6 +4010,8 @@ body.layout #layoutHint{display:block}
     if (hintLi) hintLi.innerHTML = '<span>提示</span>推满摇杆自动冲刺，瞄准时移动变慢';
     const liJumpT = $('liJump');
     if (liJumpT) liJumpT.innerHTML = '<span>跳跃 · 闪避</span>右侧「跳」起跳 ／ 「闪避」前扑（0.32 秒无敌）';
+    const liKickT = $('liKick');
+    if (liKickT) liKickT.innerHTML = '<span>踢腿</span>右侧「踢」键：把正面的僵尸踹飞 8 米，不掉血';
     const liMove = $('liMove');
     if (liMove) liMove.innerHTML = '<span>移动</span>左下摇杆 ／ 推满自动冲刺';
     const liShoot = $('liShoot');
@@ -4050,6 +4117,10 @@ body.layout #layoutHint{display:block}
   if (ui.btnDodge) {
     ui.btnDodge.addEventListener('touchstart', function (e) { if (layoutMode) return; e.preventDefault(); doDodge(); }, { passive: false });
   }
+  if (ui.btnKick) {
+    ui.btnKick.addEventListener('touchstart', function (e) { if (layoutMode) return; e.preventDefault(); doKick(); }, { passive: false });
+    ui.btnKick.addEventListener('click', function (e) { if (layoutMode) return; e.preventDefault(); doKick(); });
+  }
 
   // 开箱提示条本身就是按钮：手机点它、电脑点它或按 E 都能开
   if (ui.chestPrompt) {
@@ -4081,6 +4152,7 @@ body.layout #layoutHint{display:block}
     { id: 'swap', el: ui.btnSwap },
     { id: 'jump', el: ui.btnJump },
     { id: 'dodge', el: ui.btnDodge },
+    { id: 'kick', el: ui.btnKick },
     { id: 'pause', el: ui.btnPause }
   ];
   const layoutMap = {};
@@ -4502,6 +4574,90 @@ body.layout #layoutHint{display:block}
     sfxDodge();
   }
 
+  /* ================= 踢腿（纯击退，不扣血） ================= */
+  function doKick() {
+    if (state !== 'playing') return;
+    if (player.kickCd > 0 || player.kickT > 0) return;
+    player.kickT = C.kick.anim;
+    player.kickCd = C.kick.cd;
+    sfxKick();
+    if (ui.btnKick) {
+      ui.btnKick.classList.add('on');
+      setTimeout(function () { if (ui.btnKick) ui.btnKick.classList.remove('on'); }, 130);
+    }
+  }
+
+  // 踹飞：给僵尸挂一个抛物线，飞行期间不走 AI
+  function launchZombie(z, ux, uz) {
+    const K = C.kick;
+    z.state = 'flung';
+    z.air = {
+      t: 0,
+      vx: ux * (K.push / K.air),
+      vz: uz * (K.push / K.air),
+      vy: 0.5 * K.g * K.air,
+      spin: Math.random() < 0.5 ? -1 : 1
+    };
+    z.atkCd = Math.max(z.atkCd, 1.3);
+    z.crampT = 0;
+    spawnPuff(z.pos.x, z.pos.y + 0.2, z.pos.z, 0.9);
+    spawnSoil(z.pos.x, groundH(z.pos.x, z.pos.z), z.pos.z, 4, 0.7);
+  }
+
+  // 判定命中：面前锥形里最靠前的那几只，一只不掉血，只往外飞
+  function kickHit() {
+    const K = C.kick;
+    const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    let n = 0;
+    for (let i = 0; i < zombies.length; i++) {
+      const z = zombies[i];
+      if (z.hp <= 0) continue;
+      if (z.state !== 'active' || (z.def && z.def.fly)) continue;
+      const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > K.range || d < 0.05) continue;
+      if ((dx / d) * fx + (dz / d) * fz < K.cone) continue;   // 不在正面扇面里
+      launchZombie(z, dx / d, dz / d);
+      n++;
+    }
+    if (n > 0) {
+      player.shake = Math.max(player.shake, 0.42);
+      sfxKickHit();
+      addFeed('踹飞 ' + n + ' 只', false, true);
+    } else {
+      player.shake = Math.max(player.shake, 0.18);
+    }
+  }
+
+  function updateKick(dt) {
+    if (player.kickCd > 0) player.kickCd -= dt;
+    if (player.kickT > 0) {
+      const prev = player.kickT;
+      player.kickT -= dt;
+      if (player.kickT < 0) player.kickT = 0;
+      if (prev > C.kick.hitAt && player.kickT <= C.kick.hitAt) kickHit();   // 踹到最前面那一下才判定
+    }
+
+    // 抬腿视模：0→1 甩出去，之后收回来
+    let sw = 0;
+    if (player.kickT > 0) {
+      const el = C.kick.anim - player.kickT;
+      const out = Math.min(1, el / 0.13);
+      const back = Math.max(0, Math.min(1, (el - 0.24) / 0.24));
+      sw = out * (1 - back);
+    }
+    legView.visible = sw > 0.02;
+    if (legView.visible) {
+      // 收着的时候垂在画面下方，踹出去时压到画面中下（不挡准星）
+      legView.rotation.x = -1.35 + 1.82 * sw;
+      legView.rotation.y = -0.06 * sw;
+      legView.rotation.z = 0.05 * (1 - sw);
+      legView.position.set(-0.12 - 0.02 * sw, -0.82 + 0.03 * sw, -0.28 - 0.04 * sw);
+      legKnee.rotation.x = 0.66 * (1 - sw);
+      legAnkle.rotation.x = 0.24 * sw - 0.30 * (1 - sw);
+    }
+  }
+
   function updatePlayer(dt) {
     const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
     const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -4818,6 +4974,35 @@ body.layout #layoutHint{display:block}
           z.pos.copy(z.gap.pos).addScaledVector(z.gap.inward, 1.1);
           z.pos.y = groundH(z.pos.x, z.pos.z);
           z.group.position.copy(z.pos);
+        }
+        continue;
+      }
+
+      // 被踢飞：抛物线往后甩，落地翻一下再爬起来，全程不掉血
+      if (z.state === 'flung' && z.air) {
+        const a = z.air;
+        a.t += dt;
+        a.vy -= C.kick.g * dt;
+        const nx = z.pos.x + a.vx * dt;
+        const nz = z.pos.z + a.vz * dt;
+        if (!zombieBlocked(nx, nz)) { z.pos.x = nx; z.pos.z = nz; }
+        else if (Math.random() < dt * 10) spawnPuff(z.pos.x, z.pos.y, z.pos.z, 0.5);   // 撞上墙就贴墙往下掉
+        z.pos.y += a.vy * dt;
+        const gh = groundH(z.pos.x, z.pos.z);
+        if (z.pos.y < gh) z.pos.y = gh;           // 别穿进坡里
+        z.group.position.set(z.pos.x, z.pos.y, z.pos.z);
+        z.group.rotation.x = a.spin * a.t * 5.2;  // 空中翻滚
+        z.group.rotation.z = a.spin * a.t * 2.1;
+        if (a.t >= C.kick.air) {                  // 落点按时间算，不受坡高影响，正好 8 米
+          z.pos.y = gh;
+          z.group.position.y = gh;
+          z.group.rotation.x = 0;
+          z.group.rotation.z = 0;
+          z.state = 'active';
+          z.air = null;
+          z.atkCd = Math.max(z.atkCd, 1.3);
+          spawnPuff(z.pos.x, gh, z.pos.z, 1.0);
+          spawnSoil(z.pos.x, gh, z.pos.z, 5, 0.8);
         }
         continue;
       }
@@ -5157,6 +5342,8 @@ body.layout #layoutHint{display:block}
     player.vy = 0;
     player.onGround = true;
     player.dashT = 0; player.dashCd = 0; player.iframes = 0; player.roll = 0; player.dip = 0;
+    player.kickT = 0; player.kickCd = 0;
+    legView.visible = false;
     if (ui.btnDodge) ui.btnDodge.classList.remove('cool');
     player.hp = player.maxHp;
     player.lastHurt = -99;
@@ -5238,6 +5425,7 @@ body.layout #layoutHint{display:block}
     if (state !== 'playing') return;
 
     updatePlayer(dt);
+    updateKick(dt);
     updateWeapon(dt);
 
     fieldTimer -= dt;
