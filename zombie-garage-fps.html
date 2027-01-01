@@ -1717,7 +1717,7 @@ body.layout #layoutHint{display:block}
       scale: 1.04, skin: 0xb0aa95, head: 0xd2cbb4, headY: 1.3, scream: true },
     brute: { name: '巨尸', hp: 260, speed: 1.15, dmg: 40, atkCd: 1.6, hitRange: 2.0,
       scale: 1.5, skin: 0x6f7a58, head: 0x879265, headY: 1.32, heavy: true },
-    boss: { name: '尸王', hp: 520, speed: 1.12, dmg: 45, atkCd: 1.5, hitRange: 2.5,
+    boss: { name: '尸王', hp: 5200, speed: 1.12, dmg: 45, atkCd: 1.5, hitRange: 2.5,
       scale: 2.1, skin: 0x535f45, head: 0x6b7651, headY: 1.3, heavy: true, boss: true },
     bird: { name: '尸鸦', hp: 55, speed: 7.2, dmg: 12, atkCd: 2.4, hitRange: 2.2,
       scale: 1.0, skin: 0x3a3f45, head: 0x4b5158, headY: 0.1, fly: true }
@@ -2224,6 +2224,127 @@ body.layout #layoutHint{display:block}
     z.crampCd = 1.2 + Math.random() * 3.5;
     z.crampT = 0; z.crampPh = 0; z.crampS = 1;
     return z;
+  }
+
+  // 出土时的尘土团：一片朝相机的软圆贴图，边涨边淡
+  const puffs = [];
+  function spawnPuff(x, y, z, power) {
+    const mat = new THREE.SpriteMaterial({
+      map: dustTex, color: 0xa98a66, transparent: true, opacity: 0.55, depthWrite: false
+    });
+    const s = new THREE.Sprite(mat);
+    s.position.set(x + (Math.random() - 0.5) * 0.7, y + 0.35 + Math.random() * 0.4, z + (Math.random() - 0.5) * 0.7);
+    scene.add(s);
+    puffs.push({
+      s: s, t: 0, life: 0.85 + Math.random() * 0.5,
+      size: (1.7 + Math.random() * 1.0) * (power || 1),
+      vx: (Math.random() - 0.5) * 0.7, vz: (Math.random() - 0.5) * 0.7
+    });
+  }
+  function updatePuffs(dt) {
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.t += dt;
+      const k = p.t / p.life;
+      if (k >= 1) {
+        scene.remove(p.s);
+        p.s.material.dispose();
+        puffs.splice(i, 1);
+        continue;
+      }
+      p.s.position.x += p.vx * dt;
+      p.s.position.z += p.vz * dt;
+      p.s.position.y += dt * 0.32;
+      const sc = p.size * (0.55 + k * 2.1);
+      p.s.scale.set(sc, sc, 1);
+      p.s.material.opacity = 0.55 * (1 - k) * (1 - k);
+    }
+  }
+
+  // 找个地面上的空位：离玩家有点距离、在村内、不进墙树、不掉水里
+  function pickSpawnSpot(minD, maxD) {
+    for (let i = 0; i < 90; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = minD + Math.random() * (maxD - minD);
+      const x = player.pos.x + Math.cos(a) * r;
+      const z = player.pos.z + Math.sin(a) * r;
+      if (insideMap(x, z) < 4) continue;
+      if (cellBlocked(x, z) || inWater(x, z)) continue;
+      return { x: x, z: z };
+    }
+    return null;
+  }
+
+  // 出土时甩出来的土块：小方粒，抛物线飞出去再落回地
+  const soilGeo = new THREE.BoxGeometry(0.09, 0.09, 0.07);
+  const soilMat = new THREE.MeshLambertMaterial({ color: 0x7a6047 });
+  const soilBits = [];
+  function spawnSoil(x, y, z, n, power) {
+    for (let i = 0; i < n; i++) {
+      if (soilBits.length >= 96) {
+        const old = soilBits.shift();
+        scene.remove(old.m);
+      }
+      const m = new THREE.Mesh(soilGeo, soilMat);
+      m.position.set(x + (Math.random() - 0.5) * 0.7, y + 0.1 + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.7);
+      m.rotation.set(Math.random(), Math.random(), Math.random());
+      m.scale.setScalar(0.7 + Math.random() * 1.1);
+      scene.add(m);
+      const a = Math.random() * Math.PI * 2;
+      const sp = (1.2 + Math.random() * 2.2) * (power || 1);
+      soilBits.push({
+        m: m, t: 0, life: 0.65 + Math.random() * 0.5,
+        vx: Math.cos(a) * sp, vz: Math.sin(a) * sp,
+        vy: (2.2 + Math.random() * 2.4) * (power || 1)
+      });
+    }
+  }
+  function updateSoil(dt) {
+    for (let i = soilBits.length - 1; i >= 0; i--) {
+      const b = soilBits[i];
+      b.t += dt;
+      b.vy -= 16 * dt;
+      b.m.position.x += b.vx * dt;
+      b.m.position.y += b.vy * dt;
+      b.m.position.z += b.vz * dt;
+      b.m.rotation.x += dt * 7;
+      b.m.rotation.z += dt * 5;
+      const gh = groundH(b.m.position.x, b.m.position.z) + 0.05;
+      if (b.m.position.y <= gh) { b.m.position.y = gh; b.vx *= 0.4; b.vz *= 0.4; b.vy = 0; }
+      if (b.t > b.life) {
+        scene.remove(b.m);
+        soilBits.splice(i, 1);
+      }
+    }
+  }
+
+  // 出场方式：从地里钻出来。先陷在土里，一路挣着往上顶，土腥味的尘土往外冒
+  function spawnFromGround(type) {
+    const spot = pickSpawnSpot(13, 26) || pickSpawnSpot(8, 34);
+    const gx = spot ? spot.x : player.pos.x + 14;
+    const gz = spot ? spot.z : player.pos.z - 14;
+    const gy = groundH(gx, gz);
+    const z = makeZombie(type);
+    const d = z.def || {};
+    const bulk = d.scale ? d.scale : (d.heavy ? 1.5 : (d.low ? 0.75 : 1));
+    z.gap = null;
+    z.emergeT = 0;
+    z.emergeDur = 0.8 + bulk * 0.55;
+    z.sinkDepth = 1.35 * bulk;
+    z.state = 'emerging';
+    z.pos.set(gx, gy - z.sinkDepth, gz);
+    z.group.position.copy(z.pos);
+    z.group.lookAt(player.pos.x, gy, player.pos.z);
+    zombies.push(z);
+    spawnPuff(gx, gy, gz, bulk);
+    spawnPuff(gx + 0.4, gy, gz - 0.3, bulk * 0.85);
+    spawnPuff(gx - 0.45, gy, gz + 0.35, bulk * 0.8);
+    spawnSoil(gx, gy, gz, 10 + Math.round(bulk * 5), bulk);
+    if (type === 'boss') {
+      sfxBossRoar();
+      player.shake = Math.max(player.shake, 1.1);
+      addFeed('尸王 · 破土而出', false, true);
+    }
   }
 
   function spawnZombieAt(gap, type) {
@@ -4178,6 +4299,26 @@ body.layout #layoutHint{display:block}
         continue;
       }
 
+      // 出土阶段：整只在土里往上顶，土一冒一冒地翻
+      if (z.state === 'emerging') {
+        z.emergeT += dt;
+        const k = Math.min(1, z.emergeT / z.emergeDur);
+        const ease = k * k * (3 - 2 * k);
+        const gy = groundH(z.pos.x, z.pos.z);
+        z.pos.y = gy - z.sinkDepth * (1 - ease);
+        z.group.position.set(z.pos.x, z.pos.y, z.pos.z);
+        z.group.rotation.z = Math.sin(k * Math.PI * 7) * 0.07 * (1 - k);
+        if (Math.random() < dt * 8) spawnPuff(z.pos.x, gy + 0.15, z.pos.z, 0.5);
+        if (Math.random() < dt * 10) spawnSoil(z.pos.x, gy, z.pos.z, 2, 0.55);
+        if (k >= 1) {
+          z.pos.y = gy;
+          z.group.position.y = gy;
+          z.group.rotation.z = 0;
+          z.state = 'active';
+        }
+        continue;
+      }
+
       // 破板 / 出场阶段
       if (z.state === 'breaking') {
         z.breakT -= dt;
@@ -4294,8 +4435,8 @@ body.layout #layoutHint{display:block}
             if (o === z || o.state !== 'active') continue;
             if (o.pos.distanceTo(z.pos) < 16) o.buffT = 4.5;
           }
-          if (wave.state === 'active' && zombies.length < 16 && gaps.length) {
-            spawnZombieAt(gaps[(Math.random() * gaps.length) | 0], 'walker');
+          if (wave.state === 'active' && zombies.length < 16) {
+            spawnFromGround('walker');   // 啸尸招来的帮手也是从土里钻的
           }
         }
       }
@@ -4394,13 +4535,11 @@ body.layout #layoutHint{display:block}
     if (!wave.queue.length) return;
     const type = wave.queue.shift();
     if (type === 'bird') {
-      spawnBird();          // 尸鸦从天上来，不排队等栅栏
+      spawnBird();          // 尸鸦本来就是天上的，直接飞进来
       wave.spawned += 1;
       return;
     }
-    const gap = gaps[wave.gapTurn % gaps.length];
-    wave.gapTurn++;
-    spawnZombieAt(gap, type);
+    spawnFromGround(type);  // 地面上的僵尸一律破土而出
     wave.spawned += 1;
   }
 
@@ -4600,6 +4739,8 @@ body.layout #layoutHint{display:block}
     updateGibs(dt);
     updateBloodBits(dt);
     updateScreamFx(dt);
+    updatePuffs(dt);
+    updateSoil(dt);
     updateChests(dt);
     updateSparks(dt);
     updateBuffs(dt);
