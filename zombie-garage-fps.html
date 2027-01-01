@@ -1378,6 +1378,22 @@ body.layout #layoutHint{display:block}
     setTimeout(function () { beep(120, 0.85, 'sawtooth', 0.1, 58); }, 220);
     setTimeout(function () { beep(66, 1.0, 'triangle', 0.11, 38); }, 520);
   }
+  // 尸王音波：低频轰鸣从胸口推出，声音一路压低扫过去
+  function sfxBossSonic() {
+    beep(140, 0.7, 'sawtooth', 0.11, 46);
+    beep(64, 0.9, 'sine', 0.13, 30);
+    setTimeout(function () { beep(96, 0.5, 'triangle', 0.07, 42); }, 90);
+  }
+  // 尸王投掷：起手一声闷响 + 破空的风声
+  function sfxBossThrow() {
+    beep(96, 0.22, 'square', 0.07, 54);
+    setTimeout(function () { beep(320, 0.3, 'sawtooth', 0.035, 180); }, 120);
+  }
+  // 石块砸地：短促的低频砸夯
+  function sfxRockHit() {
+    beep(58, 0.3, 'sine', 0.12, 30);
+    beep(150, 0.16, 'square', 0.05, 70);
+  }
   // 开箱：木锁弹开 + 三颗金色音符往上跳
   function sfxChest() {
     beep(180, 0.06, 'square', 0.06, 110);
@@ -1723,8 +1739,8 @@ body.layout #layoutHint{display:block}
       scale: 1.04, skin: 0xb0aa95, head: 0xd2cbb4, headY: 1.3, scream: true },
     brute: { name: '巨尸', hp: 260, speed: 1.15, dmg: 40, atkCd: 1.6, hitRange: 2.0,
       scale: 1.5, skin: 0x6f7a58, head: 0x879265, headY: 1.32, heavy: true },
-    boss: { name: '尸王', hp: 5200, speed: 1.12, dmg: 45, atkCd: 1.5, hitRange: 2.5,
-      scale: 2.1, skin: 0x535f45, head: 0x6b7651, headY: 1.3, heavy: true, boss: true },
+    boss: { name: '尸王', hp: 5200, speed: 11.2, dmg: 45, atkCd: 1.5, hitRange: 2.5,
+      scale: 6.3, skin: 0x535f45, head: 0x6b7651, headY: 1.3, heavy: true, boss: true, ranged: true },
     bird: { name: '尸鸦', hp: 55, speed: 7.2, dmg: 12, atkCd: 2.4, hitRange: 2.2,
       scale: 1.0, skin: 0x3a3f45, head: 0x4b5158, headY: 0.1, fly: true }
   };
@@ -2335,8 +2351,8 @@ body.layout #layoutHint{display:block}
     const bulk = d.scale ? d.scale : (d.heavy ? 1.5 : (d.low ? 0.75 : 1));
     z.gap = null;
     z.emergeT = 0;
-    z.emergeDur = 0.8 + bulk * 0.55;
-    z.sinkDepth = 1.35 * bulk;
+    z.emergeDur = Math.min(2.4, 0.8 + bulk * 0.55);
+    z.sinkDepth = Math.min(4.2, 1.35 * bulk);   // 尸王身形太大，别沉到地底看不见
     z.state = 'emerging';
     z.pos.set(gx, gy - z.sinkDepth, gz);
     z.group.position.copy(z.pos);
@@ -2527,6 +2543,130 @@ body.layout #layoutHint{display:block}
       r.mesh.scale.setScalar(0.6 + k * 9);
       r.mesh.material.opacity = Math.max(0, 0.62 * (1 - k));
       if (k >= 1) { scene.remove(r.mesh); r.mesh.material.dispose(); screamRings.splice(i, 1); }
+    }
+  }
+
+  /* ================= 尸王：音波 + 投掷（远程攻击） ================= */
+  // 音波冲击：从尸王身上推开的一层半球声压壳 + 地面震环，波前扫过玩家造成伤害
+  const sonicWaves = [];
+  const sonicDomeGeo = new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const sonicRingGeo = new THREE.TorusGeometry(1, 0.02, 6, 56);
+  function bossSonic(z) {
+    const gy = groundH(z.pos.x, z.pos.z);
+    const dome = new THREE.Mesh(sonicDomeGeo, new THREE.MeshBasicMaterial({
+      color: 0xf6ecd8, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false
+    }));
+    dome.position.set(z.pos.x, gy, z.pos.z);
+    dome.renderOrder = 3;
+    scene.add(dome);
+    const ring = new THREE.Mesh(sonicRingGeo, new THREE.MeshBasicMaterial({
+      color: 0xfdf3df, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false
+    }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(z.pos.x, gy + 0.12, z.pos.z);
+    ring.renderOrder = 3;
+    scene.add(ring);
+    sonicWaves.push({
+      dome: dome, ring: ring, x: z.pos.x, z: z.pos.z, y: gy,
+      r: 1.0, maxR: 38, dmg: 22, hit: false, t: 0
+    });
+    sfxBossSonic();
+    player.shake = Math.max(player.shake, 0.4);
+    spawnPuff(z.pos.x, gy + 0.3, z.pos.z, 3.2);
+  }
+  function updateSonic(dt) {
+    for (let i = sonicWaves.length - 1; i >= 0; i--) {
+      const w = sonicWaves[i];
+      w.t += dt;
+      w.r += 24 * dt;
+      const k = w.r / w.maxR;
+      w.dome.scale.set(w.r, w.r * 0.86, w.r);
+      w.ring.scale.setScalar(w.r);
+      w.dome.material.opacity = Math.max(0, 0.18 * (1 - k));
+      w.ring.material.opacity = Math.max(0, 0.75 * (1 - k) * (1 - k));
+      // 波前刚好扫到玩家：吃一发伤害 + 被推一把
+      const pd = Math.hypot(player.pos.x - w.x, player.pos.z - w.z) || 0.001;
+      if (!w.hit && Math.abs(w.r - pd) < 1.6) {
+        w.hit = true;
+        damagePlayer(w.dmg);
+        const kx = (player.pos.x - w.x) / pd, kz = (player.pos.z - w.z) / pd;
+        player.vel.x += kx * 6.5;
+        player.vel.z += kz * 6.5;
+        player.shake = Math.max(player.shake, 0.75);
+      }
+      if (w.r >= w.maxR) {
+        scene.remove(w.dome); scene.remove(w.ring);
+        w.dome.material.dispose(); w.ring.material.dispose();
+        sonicWaves.splice(i, 1);
+      }
+    }
+  }
+
+  // 投掷：尸王掰下石块抛过来，抛物线砸在玩家附近，落点溅土并带范围伤害
+  const rocks = [];
+  const rockGeo = new THREE.IcosahedronGeometry(0.45, 0);
+  const rockMat = new THREE.MeshToonMaterial({ color: 0x6d5f4c });
+  function bossThrow(z) {
+    const gy = groundH(z.pos.x, z.pos.z);
+    const sx = z.pos.x, sz = z.pos.z;
+    const sy = gy + (z.def.scale || 1) * 1.25;
+    // 预判玩家一点位移
+    const tx = player.pos.x + player.vel.x * 0.45;
+    const tz = player.pos.z + player.vel.z * 0.45;
+    const ty = groundH(tx, tz) + 0.5;
+    const dist = Math.hypot(tx - sx, tz - sz) || 1;
+    const T = Math.max(0.5, Math.min(1.7, dist / 26));
+    const g = 24;
+    const m = new THREE.Mesh(rockGeo, rockMat);
+    m.position.set(sx, sy, sz);
+    m.scale.setScalar(1.1 + Math.random() * 0.35);
+    scene.add(m);
+    rocks.push({
+      mesh: m,
+      vel: new THREE.Vector3((tx - sx) / T, (ty - sy + 0.5 * g * T * T) / T, (tz - sz) / T),
+      g: g
+    });
+    sfxBossThrow();
+  }
+  function updateRocks(dt) {
+    for (let i = rocks.length - 1; i >= 0; i--) {
+      const r = rocks[i];
+      r.vel.y -= r.g * dt;
+      r.mesh.position.addScaledVector(r.vel, dt);
+      r.mesh.rotation.x += dt * 4.2;
+      r.mesh.rotation.z += dt * 3.1;
+      const gh = groundH(r.mesh.position.x, r.mesh.position.z);
+      if (r.mesh.position.y <= gh + 0.45) {
+        const ix = r.mesh.position.x, iz = r.mesh.position.z;
+        spawnPuff(ix, gh + 0.2, iz, 2.2);
+        spawnSoil(ix, gh, iz, 8, 0.9);
+        addDecal(ix, iz, 1.5 + Math.random() * 0.6, 0.45);
+        sfxRockHit();
+        const d = Math.hypot(player.pos.x - ix, player.pos.z - iz);
+        if (d < 3.4) {
+          damagePlayer(30);
+          player.shake = Math.max(player.shake, 0.9);
+        } else {
+          player.shake = Math.max(player.shake, 0.28);
+        }
+        scene.remove(r.mesh);
+        rocks.splice(i, 1);
+      }
+    }
+  }
+
+  // 尸王出手：音波为主，隔两下就掰块石头抛过来（贴太近就只放音波）
+  function updateBossAttack(z, dt, d) {
+    if (z.castCd === undefined) { z.castCd = 1.6; z.castN = 0; }
+    z.castCd -= dt;
+    if (z.castCd > 0) return;
+    z.castN = (z.castN || 0) + 1;
+    if (z.castN % 3 === 0 && d > 7 && !cellBlocked(z.pos.x, z.pos.z)) {
+      bossThrow(z);
+      z.castCd = 3.0;
+    } else {
+      bossSonic(z);
+      z.castCd = 2.8;
     }
   }
 
@@ -4406,7 +4546,9 @@ body.layout #layoutHint{display:block}
       const buff = z.buffT > 0 ? 1.35 : 1;
       if (z.buffT > 0) z.buffT -= dt;
       const spd = z.speed * buff * (wave.slow ? 0.5 : 1) * (inWater(z.pos.x, z.pos.z) ? 0.7 : 1);
-      if (d > 0.85) {
+      // 尸王是远程的：冲到十来米就停住，绕着玩家横着走，用音波和投掷打
+      const stopD = (z.def && z.def.boss) ? 9.5 : 0.85;
+      if (d > stopD) {
         const nx = z.pos.x + dirx * spd * dt;
         const nz = z.pos.z + dirz * spd * dt;
         if (!zombieBlocked(nx, nz)) { z.pos.x = nx; z.pos.z = nz; }
@@ -4414,6 +4556,14 @@ body.layout #layoutHint{display:block}
           if (!zombieBlocked(nx, z.pos.z)) z.pos.x = nx;
           else if (!zombieBlocked(z.pos.x, nz)) z.pos.z = nz;
         }
+      } else if (z.def && z.def.boss) {
+        // 贴身了就横着踱步（侧向速度压到两成多，不然一晃就没影）
+        z.strafe = z.strafe || 1;
+        const sx2 = -dirz * z.strafe, sz2 = dirx * z.strafe;
+        const nx = z.pos.x + sx2 * spd * 0.22 * dt;
+        const nz = z.pos.z + sz2 * spd * 0.22 * dt;
+        if (zombieBlocked(nx, nz)) z.strafe = -z.strafe;
+        else { z.pos.x = nx; z.pos.z = nz; }
       }
 
       // 走路晃动（脚下贴地形）
@@ -4452,7 +4602,9 @@ body.layout #layoutHint{display:block}
 
       // 攻击
       if (z.atkCd > 0) z.atkCd -= dt;
-      if (d < z.hitRange && z.atkCd <= 0) {
+      if (z.def && z.def.boss) {
+        updateBossAttack(z, dt, d);      // 尸王只打远程：音波与投掷
+      } else if (d < z.hitRange && z.atkCd <= 0) {
         z.atkCd = z.atkCdMax;
         damagePlayer(z.dmg);
       }
@@ -4674,6 +4826,14 @@ body.layout #layoutHint{display:block}
     zombies = [];
     corpses = [];
     setBossMood(false);      // 开局天色恢复正常
+    // 尸王的音波与石块一并清场
+    for (let si = sonicWaves.length - 1; si >= 0; si--) {
+      scene.remove(sonicWaves[si].dome); scene.remove(sonicWaves[si].ring);
+      sonicWaves[si].dome.material.dispose(); sonicWaves[si].ring.material.dispose();
+    }
+    sonicWaves.length = 0;
+    for (let ri = rocks.length - 1; ri >= 0; ri--) { scene.remove(rocks[ri].mesh); }
+    rocks.length = 0;
 
     restoreGaps();
 
@@ -4770,6 +4930,8 @@ body.layout #layoutHint{display:block}
     if (fieldTimer <= 0) { rebuildField(); fieldTimer = 0.2; }
 
     updateZombies(dt);
+    updateSonic(dt);
+    updateRocks(dt);
     updateGibs(dt);
     updateBloodBits(dt);
     updateScreamFx(dt);
