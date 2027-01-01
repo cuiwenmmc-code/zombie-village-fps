@@ -91,11 +91,12 @@ canvas{display:block;position:fixed;inset:0}
 /* ================= 覆盖层 ================= */
 .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(ellipse at center,rgba(8,20,14,.82),rgba(3,7,6,.96));
-  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);cursor:pointer}
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);cursor:pointer;
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .overlay.hidden{display:none}
 .panel{width:min(520px,88vw);padding:34px 34px 30px;border:1px solid rgba(120,220,165,.24);
   background:linear-gradient(180deg,rgba(12,26,19,.92),rgba(7,14,11,.94));
-  box-shadow:0 24px 70px rgba(0,0,0,.6);text-align:left}
+  box-shadow:0 24px 70px rgba(0,0,0,.6);text-align:left;margin:auto;flex:none}
 .panel .kicker{font-size:11px;letter-spacing:.42em;color:#6f9c82}
 .panel h1{font-size:32px;font-weight:800;letter-spacing:.04em;margin:10px 0 4px;color:#eaf9ef}
 .panel h1 span{color:#7cf0a8}
@@ -258,6 +259,64 @@ html,body{background:#e7efe6;color:#4a3b32;
 #stickKnob{background:rgba(255,252,244,.72);border:1px solid rgba(88,62,44,.60);
   box-shadow:0 3px 10px rgba(50,36,24,.25)}
 
+/* ================= 开始菜单选项（尸鸦开关） ================= */
+.menuOpts{display:flex;flex-direction:column;gap:9px;margin:0 0 18px}
+.menuOpt{display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:9px 13px;border:1px solid rgba(124,98,70,.28);border-radius:13px;
+  background:rgba(255,255,255,.62)}
+.menuOpt .optT{font-size:13px;color:#3b2c22;letter-spacing:.10em}
+.menuOpt .optS{font-size:11px;color:#8c7d6b;letter-spacing:.04em;margin-top:3px}
+.switch{position:relative;flex:0 0 auto;width:64px;height:30px;padding:0;cursor:pointer;
+  border:1px solid rgba(124,98,70,.45);border-radius:99px;background:rgba(206,198,182,.75);
+  transition:background .18s ease,border-color .18s ease;font-family:inherit;
+  -webkit-tap-highlight-color:transparent}
+.switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:#fffdf6;box-shadow:0 2px 6px rgba(50,36,24,.30);transition:transform .18s ease}
+.switch b{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  font-size:11px;font-weight:700;letter-spacing:.10em;color:#8c7d6b}
+.switch.on{background:linear-gradient(180deg,#84b167,#5f8f47);border-color:#4e7a3a}
+.switch.on i{transform:translateX(34px)}
+.switch.on b{right:auto;left:11px;color:#fbfff2}
+.switch:active{transform:scale(.97)}
+.panel ul li.dim{opacity:.42}
+.panel ul li.dim span{color:#9a8a76}
+
+/* ================= 强制横屏：竖着拿手机时把画面整体转 90° ================= */
+html.force-rot-root{overflow:hidden;width:100vw;height:100vh;background:#0b0f0c}
+body.force-rot{position:fixed;top:0;left:0;width:100vh;height:100vw;overflow:hidden;
+  transform-origin:top left;transform:translateX(100vw) rotate(90deg);
+  background:#0b0f0c}
+
+/* 横屏手机这种矮屏：开始面板压紧，尽量一屏放得下（强制横屏时同样适用） */
+@media (max-height:820px){
+  .panel{padding:22px 26px 20px}
+  .panel h1{font-size:27px}
+  .panel .desc{font-size:12.5px;line-height:1.68;margin:8px 0 13px}
+  .panel ul{font-size:12.5px;line-height:1.82;margin-bottom:15px}
+  .panel ul li span{min-width:88px}
+  .menuOpts{gap:7px;margin:0 0 13px}
+}
+@media (max-height:640px){
+  .panel{padding:18px 22px 16px}
+  .panel h1{font-size:24px;margin:6px 0 2px}
+  .panel .desc{font-size:12px;line-height:1.62;margin:6px 0 10px}
+  .panel ul{font-size:12px;line-height:1.72;margin-bottom:12px}
+  .panel ul li span{min-width:84px;font-size:11px}
+  .menuOpts{gap:6px;margin:0 0 10px}
+  .menuOpt .optS{font-size:10px;margin-top:2px}
+  .panel .cta{padding:10px 22px}
+  .panel .foot{font-size:10px;margin-top:8px}
+}
+body.force-rot .panel{width:min(880px,94vh);padding:12px 18px 10px}
+body.force-rot .panel h1{font-size:22px;margin:3px 0 0}
+body.force-rot .panel .desc{font-size:12px;line-height:1.42;margin:3px 0 6px}
+body.force-rot .panel ul{font-size:12px;line-height:1.4;margin-bottom:6px}
+body.force-rot .panel ul li span{min-width:80px;font-size:11px}
+body.force-rot .menuOpts{gap:4px;margin:0 0 6px}
+body.force-rot .menuOpt .optS{font-size:9.5px;margin-top:1px}
+body.force-rot .panel .cta{padding:7px 18px}
+body.force-rot .panel .foot{font-size:9.5px;margin-top:4px}
+
 /* ================= 按键位置自定义 ================= */
 .panel .cta.ghost{background:rgba(255,255,255,.80);color:#4a3b32;border:1px solid rgba(124,98,70,.35);margin-top:10px}
 #layoutBar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:45;display:none;
@@ -353,6 +412,22 @@ body.layout #layoutHint{display:block}
     <div class="kicker">ZOMBIE SURVIVAL · WAVE DEFENSE</div>
     <h1>荒村<span>尸潮</span></h1>
     <p class="desc">村子空了，五处栅栏被撞开。木屋、树林、小溪，都是能用的地形。<br>天上还有被啃过的乌鸦在转圈——它们会从头顶扑下来。<br>撑得越久，来得越多。</p>
+    <div class="menuOpts">
+      <div class="menuOpt">
+        <div>
+          <div class="optT">尸鸦</div>
+          <div class="optS" id="optBirdNote">会从屋顶上空盘旋俯冲，抬头打</div>
+        </div>
+        <button class="switch on" id="optBird" aria-pressed="true"><i></i><b>开</b></button>
+      </div>
+      <div class="menuOpt">
+        <div>
+          <div class="optT">强制横屏</div>
+          <div class="optS" id="optLandNote">竖着拿手机也按横屏显示</div>
+        </div>
+        <button class="switch on" id="optLand" aria-pressed="true"><i></i><b>开</b></button>
+      </div>
+    </div>
     <ul>
       <li id="liMove"><span>移动</span>W A S D ／ 冲刺 Shift ／ 跳跃 空格</li>
       <li id="liJump"><span>跳跃 · 闪避</span>空格起跳 ／ C 闪避翻滚（0.32 秒无敌帧）</li>
@@ -364,11 +439,12 @@ body.layout #layoutHint{display:block}
       <li id="liTypes"><span>敌种</span>游尸 · 疾尸 · 爬尸 · 啸尸 · 巨尸 · <b>尸鸦</b></li>
       <li id="liBird"><span>尸鸦</span>贴着屋顶盘旋，时不时俯冲掠过；抬头打，一枪带走</li>
       <li id="liChest"><span>宝箱</span>村里散着三只金圈木箱 · 走近按 E（手机点提示）开：回血 / 强化弹 / 疾行 / 减伤</li>
+      <li id="liPad"><span>手柄</span>插上手柄按任意键即识别（Xbox / PS 标准布局通用）</li>
       <li id="startHint"><span>提示</span>借木屋和矮墙卡位，涉水会变慢</li>
     </ul>
     <div class="cta">点击开始游戏</div>
     <div class="cta ghost" id="btnLayoutStart" style="display:none">调整按键位置</div>
-    <div class="foot" id="startFoot">需要键盘 + 鼠标，建议在电脑端全屏体验</div>
+    <div class="foot" id="startFoot">键盘鼠标 / 手柄都能玩，建议在电脑端全屏体验</div>
   </div>
 </div>
 
@@ -449,7 +525,9 @@ body.layout #layoutHint{display:block}
     lookZone: $('lookZone'), btnFire: $('btnFire'), btnAim: $('btnAim'), btnReload: $('btnReload'),
     btnSwap: $('btnSwap'), btnJump: $('btnJump'), btnDodge: $('btnDodge'), weaponName: $('weaponName'),
     rotateHint: $('rotateHint'), btnPause: $('btnPause'),
-    chestPrompt: $('chestPrompt'), buffBar: $('buffBar'), chestToast: $('chestToast')
+    chestPrompt: $('chestPrompt'), buffBar: $('buffBar'), chestToast: $('chestToast'),
+    optBird: $('optBird'), optBirdNote: $('optBirdNote'),
+    optLand: $('optLand'), optLandNote: $('optLandNote')
   };
 
   /* ================= 渲染器 / 相机 ================= */
@@ -556,10 +634,27 @@ body.layout #layoutHint{display:block}
     postMat.uniforms.uPix.value = pr;
   }
 
+  /* ================= 强制横屏（手机竖屏时把整个画面转 90°） ================= */
+  const LAND_KEY = 'huangcun-fps.landscape.v1';
+  let forceLandscape = true;
+  try { forceLandscape = localStorage.getItem(LAND_KEY) !== 'off'; } catch (err) { forceLandscape = true; }
+  let rotActive = false;
+  // 旋转生效后，逻辑上的宽高要和屏幕宽高反过来
+  function layoutDims() {
+    if (rotActive) return { w: window.innerHeight, h: window.innerWidth };
+    return { w: window.innerWidth, h: window.innerHeight };
+  }
+  // 屏幕坐标 → 旋转后的页面坐标（触摸、拖动都要过这一层）
+  function screenToLocal(x, y) {
+    if (!rotActive) return { x: x, y: y };
+    return { x: y, y: window.innerWidth - x };
+  }
+
   let viewW = 0, viewH = 0;
   function fitView() {
-    const w = document.documentElement.clientWidth || window.innerWidth;
-    const h = document.documentElement.clientHeight || window.innerHeight;
+    const d = layoutDims();
+    const w = rotActive ? d.w : (document.documentElement.clientWidth || d.w);
+    const h = rotActive ? d.h : (document.documentElement.clientHeight || d.h);
     if (w === viewW && h === viewH) return;
     viewW = w; viewH = h;
     renderer.setSize(w, h);
@@ -568,6 +663,22 @@ body.layout #layoutHint{display:block}
     fitRenderTarget();
   }
   fitView();
+
+  // 竖屏且开了「强制横屏」才转；横屏（手机已横过来）时自动不加旋转
+  function applyOrientation() {
+    const want = !!(forceLandscape && TOUCH_ENABLED && window.innerHeight > window.innerWidth);
+    if (want === rotActive) return;
+    rotActive = want;
+    document.body.classList.toggle('force-rot', want);
+    document.documentElement.classList.toggle('force-rot-root', want);
+    viewW = 0; viewH = 0;
+    fitView();
+    window.dispatchEvent(new Event('resize'));
+  }
+  window.addEventListener('resize', applyOrientation);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(applyOrientation, 120);
+  });
 
   /* ================= 光照（日光 + 蓝天补光，动画电影那种干净的光） ================= */
   scene.add(new THREE.HemisphereLight(0xd2e8fa, 0x8a9c66, 0.62));
@@ -1219,49 +1330,79 @@ body.layout #layoutHint{display:block}
   const gunGroupPistol = new THREE.Group();
   const gunGroupRifle = new THREE.Group();
   const gunGroupShotgun = new THREE.Group();
-  const matSlide = new THREE.MeshLambertMaterial({ color: 0x5b666e });
-  const matFrame = new THREE.MeshLambertMaterial({ color: 0x3d464d });
-  const matGrip = new THREE.MeshLambertMaterial({ color: 0x2c3339 });
-  const matSkin = new THREE.MeshLambertMaterial({ color: 0xcf9d7a });
-  const matSleeve = new THREE.MeshLambertMaterial({ color: 0x556352 });
+  // 视图模型也跟场景同一套手绘风：卡通着色 + 墨线描边 + 暖色皮手
+  const matSlide = new THREE.MeshToonMaterial({ color: 0x7c7367 });
+  const matFrame = new THREE.MeshToonMaterial({ color: 0x4d463c });
+  const matGrip = new THREE.MeshToonMaterial({ color: 0x3a342c });
+  const matSkin = new THREE.MeshToonMaterial({ color: 0xc0916a });
+  const matSleeve = new THREE.MeshToonMaterial({ color: 0x4d5546 });
+  const matInk = new THREE.MeshLambertMaterial({ color: 0x2b2720, side: THREE.BackSide });
 
-  const slideMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.3), matSlide);
+  // 给部件套一层反向外壳 = 手绘描边
+  // 视图模型离眼睛只有三四十厘米，同比例的描边会比场景里粗好几倍，所以这里把差值收一半
+  function vInk(mesh, s) {
+    const o = new THREE.Mesh(mesh.geometry, matInk);
+    const k = 1 + ((s === undefined ? 0.07 : s - 1) * 0.3);
+    o.scale.setScalar(k);
+    mesh.add(o);
+    return mesh;
+  }
+  // 手用椭球、小臂用锥台，不再是方盒子
+  function vHand(w, h, d, mat) {
+    const g = new THREE.SphereGeometry(1, 14, 10);
+    g.scale(w, h, d);
+    return vInk(new THREE.Mesh(g, mat), 1.2);
+  }
+  function vArm(r1, r2, len, mat) {
+    const g = new THREE.CylinderGeometry(r1, r2, len, 12);
+    g.rotateX(Math.PI / 2);
+    return vInk(new THREE.Mesh(g, mat), 1.16);
+  }
+
+  const slideMesh = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.3), matSlide), 1.06);
   slideMesh.position.set(0, 0.012, -0.12);
   const sightF = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.016, 0.014), matFrame);
   sightF.position.set(0, 0.06, -0.25);
   const sightR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.012), matFrame);
   sightR.position.set(0, 0.058, 0.02);
-  const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.055, 0.2), matFrame);
+  const frameMesh = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.055, 0.2), matFrame), 1.07);
   frameMesh.position.set(0, -0.03, -0.07);
   const guardFront = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 0.012), matFrame);
   guardFront.position.set(0, -0.062, -0.09);
   const guardBottom = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.07), matFrame);
   guardBottom.position.set(0, -0.086, -0.058);
-  const gripMesh = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.15, 0.09), matGrip);
+  const gripMesh = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.15, 0.09), matGrip), 1.08);
   gripMesh.position.set(0, -0.11, 0.03);
   gripMesh.rotation.x = 0.28;
   // 手枪弹匣：从握把底下抽出 / 推回，只换弹时露出
   const pMag = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.13, 0.072), matFrame);
   pMag.position.set(0, -0.175, 0.035);
   pMag.rotation.x = 0.28;
-  const handMesh = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.088, 0.108), matSkin);
-  handMesh.position.set(0.002, -0.098, 0.033);
+  // 握枪的手：椭球掌裹住握把 + 拇指，几根指节扣在握把前面
+  const handMesh = vHand(0.047, 0.052, 0.055, matSkin);
+  handMesh.position.set(0.004, -0.096, 0.028);
   handMesh.rotation.x = 0.28;
-  const thumbMesh = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.048, 0.07), matSkin);
-  thumbMesh.position.set(-0.036, -0.05, 0.005);
+  const thumbMesh = vHand(0.019, 0.022, 0.034, matSkin);
+  thumbMesh.position.set(-0.033, -0.055, 0.008);
   thumbMesh.rotation.set(0.2, 0, -0.4);
-  const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.068, 0.24), matSleeve);
+  const finger1 = vHand(0.016, 0.014, 0.028, matSkin);
+  finger1.position.set(0.006, -0.078, -0.022);
+  finger1.rotation.set(0.5, 0, 0);
+  const finger2 = vHand(0.016, 0.014, 0.028, matSkin);
+  finger2.position.set(0.006, -0.104, -0.026);
+  finger2.rotation.set(0.55, 0, 0);
+  const forearm = vArm(0.031, 0.037, 0.24, matSleeve);
   forearm.position.set(0.026, -0.175, 0.13);
   forearm.rotation.set(0.92, -0.1, 0);
-  const cuffMesh = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.082, 0.06), matSkin);
-  cuffMesh.position.set(0.02, -0.16, 0.1);
+  const cuffMesh = vHand(0.038, 0.038, 0.026, matSleeve);
+  cuffMesh.position.set(0.019, -0.158, 0.101);
   cuffMesh.rotation.set(0.65, -0.06, 0);
 
   const muzzle = new THREE.PointLight(0xffe2a0, 0, 12, 2);
   muzzle.position.set(0, 0.015, -0.3);
 
   gunGroupPistol.add(slideMesh, sightF, sightR, frameMesh, guardFront, guardBottom,
-    gripMesh, pMag, handMesh, thumbMesh, cuffMesh, forearm, muzzle);
+    gripMesh, pMag, handMesh, thumbMesh, finger1, finger2, cuffMesh, forearm, muzzle);
   gunGroupPistol.scale.setScalar(0.76);
   const GUN_HIP = new THREE.Vector3(0.17, -0.152, -0.48);
   const GUN_AIM = new THREE.Vector3(0.0, -0.046, -0.4);
@@ -1271,11 +1412,11 @@ body.layout #layoutHint{display:block}
   camera.add(gunGroupPistol);
 
   /* ---------- 突击步枪模型 ---------- */
-  const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.078, 0.42), matSlide);
+  const rBody = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.078, 0.42), matSlide), 1.06);
   rBody.position.set(0, 0.004, -0.1);
-  const rGuard = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.054, 0.22), matGrip);
+  const rGuard = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.054, 0.22), matGrip), 1.09);
   rGuard.position.set(0, 0.002, -0.34);
-  const rBarrel = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.026, 0.3), matFrame);
+  const rBarrel = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.026, 0.3), matFrame), 1.14);
   rBarrel.position.set(0, 0.012, -0.58);
   const rRail = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.014, 0.28), matFrame);
   rRail.position.set(0, 0.048, -0.16);
@@ -1286,69 +1427,82 @@ body.layout #layoutHint{display:block}
   const rMag = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.17, 0.09), matFrame);
   rMag.position.set(0, -0.09, -0.02);
   rMag.rotation.x = 0.22;
-  const rGrip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.08), matGrip);
+  const rGrip = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.08), matGrip), 1.1);
   rGrip.position.set(0, -0.088, 0.1);
   rGrip.rotation.x = 0.34;
-  const rStock = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.062, 0.2), matGrip);
+  const rStock = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.062, 0.2), matGrip), 1.09);
   rStock.position.set(0, -0.005, 0.22);
-  const rHandR = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.084, 0.11), matSkin);
+  // 右手握把、左手托护木，都是椭球手＋指节
+  const rHandR = vHand(0.039, 0.045, 0.057, matSkin);
   rHandR.position.set(0.004, -0.084, 0.104);
   rHandR.rotation.x = 0.34;
-  const rHandL = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.072, 0.11), matSkin);
+  const rFingA = vHand(0.013, 0.015, 0.03, matSkin);
+  rFingA.position.set(0.006, -0.058, 0.042);
+  rFingA.rotation.set(0.54, 0, 0);
+  const rFingB = vHand(0.013, 0.015, 0.03, matSkin);
+  rFingB.position.set(0.006, -0.09, 0.038);
+  rFingB.rotation.set(0.58, 0, 0);
+  const rHandL = vHand(0.033, 0.038, 0.057, matSkin);
   rHandL.position.set(-0.006, -0.05, -0.32);
   rHandL.rotation.set(0.2, 0, 0.1);
-  const rForearm = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.064, 0.24), matSleeve);
+  const rForearm = vArm(0.028, 0.034, 0.24, matSleeve);
   rForearm.position.set(0.03, -0.16, 0.2);
   rForearm.rotation.set(0.92, -0.1, 0);
-  const rCuff = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.06), matSkin);
+  const rCuff = vHand(0.034, 0.034, 0.026, matSkin);
   rCuff.position.set(0.024, -0.15, 0.17);
   rCuff.rotation.set(0.65, -0.06, 0);
   const muzzleR = new THREE.PointLight(0xffd79a, 0, 14, 2);
   muzzleR.position.set(0, 0.014, -0.72);
 
   gunGroupRifle.add(rBody, rGuard, rBarrel, rRail, rSightF, rSightR, rMag, rGrip, rStock,
-    rHandR, rHandL, rCuff, rForearm, muzzleR);
+    rHandR, rFingA, rFingB, rHandL, rCuff, rForearm, muzzleR);
   gunGroupRifle.scale.setScalar(0.74);
   gunGroupRifle.rotation.set(0, -0.02, 0);
   gunGroupRifle.visible = false;
   camera.add(gunGroupRifle);
 
   /* ---------- 泵动霰弹枪模型 ---------- */
-  const matWood = new THREE.MeshLambertMaterial({ color: 0x8a6746 });
-  const sRecv = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.095, 0.34), matFrame);
+  const matWood = new THREE.MeshToonMaterial({ color: 0x8a6742 });
+  const sRecv = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.095, 0.34), matFrame), 1.06);
   sRecv.position.set(0, 0.005, -0.06);
-  const sBarrel = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.048, 0.66), matSlide);
+  const sBarrel = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.048, 0.66), matSlide), 1.1);
   sBarrel.position.set(0, 0.038, -0.52);
-  const sTube = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.5), matFrame);
+  const sTube = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.5), matFrame), 1.12);
   sTube.position.set(0, -0.028, -0.44);
   // 泵护木：开火后与换弹时来回抽拉
-  const sPump = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.062, 0.17), matWood);
+  const sPump = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.062, 0.17), matWood), 1.08);
   sPump.position.set(0, -0.028, -0.38);
-  const sStock = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.078, 0.24), matWood);
+  const sStock = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.078, 0.24), matWood), 1.09);
   sStock.position.set(0, -0.018, 0.22);
   sStock.rotation.x = 0.06;
-  const sGrip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.085), matGrip);
+  const sGrip = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.085), matGrip), 1.1);
   sGrip.position.set(0, -0.085, 0.11);
   sGrip.rotation.x = 0.34;
   const sBead = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.014, 0.012), matSlide);
   sBead.position.set(0, 0.072, -0.84);
-  const sHandR = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.084, 0.11), matSkin);
+  const sHandR = vHand(0.039, 0.045, 0.057, matSkin);
   sHandR.position.set(0.004, -0.08, 0.112);
   sHandR.rotation.x = 0.34;
-  const sHandL = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.07, 0.12), matSkin);
+  const sFingA = vHand(0.013, 0.015, 0.03, matSkin);
+  sFingA.position.set(0.006, -0.052, 0.05);
+  sFingA.rotation.set(0.56, 0, 0);
+  const sFingB = vHand(0.013, 0.015, 0.03, matSkin);
+  sFingB.position.set(0.006, -0.086, 0.046);
+  sFingB.rotation.set(0.6, 0, 0);
+  const sHandL = vHand(0.035, 0.037, 0.062, matSkin);
   sHandL.position.set(-0.004, -0.045, -0.36);
   sHandL.rotation.set(0.16, 0, 0.08);
-  const sForearm = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.062, 0.24), matSleeve);
+  const sForearm = vArm(0.028, 0.033, 0.24, matSleeve);
   sForearm.position.set(0.035, -0.16, 0.2);
   sForearm.rotation.set(0.95, -0.1, 0);
-  const sCuff = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.078, 0.06), matSkin);
+  const sCuff = vHand(0.034, 0.034, 0.026, matSkin);
   sCuff.position.set(0.026, -0.15, 0.175);
   sCuff.rotation.set(0.65, -0.06, 0);
   const muzzleS = new THREE.PointLight(0xffc98a, 0, 16, 2);
   muzzleS.position.set(0, 0.038, -0.86);
 
   gunGroupShotgun.add(sRecv, sBarrel, sTube, sPump, sStock, sGrip, sBead,
-    sHandR, sHandL, sCuff, sForearm, muzzleS);
+    sHandR, sFingA, sFingB, sHandL, sCuff, sForearm, muzzleS);
   gunGroupShotgun.scale.setScalar(0.68);
   gunGroupShotgun.rotation.set(0, 0.1, 0);
   gunGroupShotgun.visible = false;
@@ -1361,13 +1515,17 @@ body.layout #layoutHint{display:block}
   function curMuzzle() { return GUN_MUZZLES[gun.idx]; }
 
   // 给视图模型补一点光，避免枪械全黑
-  const viewLight = new THREE.PointLight(0xbfe6cd, 0.45, 2.6, 2);
-  viewLight.position.set(0.12, 0.16, 0.15);
+  const viewLight = new THREE.PointLight(0xfff0d8, 1.05, 3.2, 1.3);
+  viewLight.position.set(0.16, 0.2, 0.06);
   camera.add(viewLight);
 
   /* ================= 僵尸 ================= */
   let zombies = [];
   let corpses = [];
+  // 开始菜单里的「尸鸦」开关：关掉之后全程不生成尸鸦，存 localStorage
+  const BIRD_KEY = 'huangcun-fps.birds.v1';
+  let birdsEnabled = true;
+  try { birdsEnabled = localStorage.getItem(BIRD_KEY) !== 'off'; } catch (err) { birdsEnabled = true; }
   const raycaster = new THREE.Raycaster();
 
   // 六种敌人：血量 / 速度 / 伤害 / 攻击距离 / 体型 / 配色 全部走这张表
@@ -1388,19 +1546,56 @@ body.layout #layoutHint{display:block}
   };
 
   // 每只僵尸从各自的色系里随机挑一套配色：同种僵尸也有深浅、冷暖差异
+  // 全换成动画片那种柔和的皮肤色：燕麦、淡土黄、暖陶、灰青，不脏不荧光
   const SKIN_SETS = {
-    walker: [0x86996d, 0x94a472, 0x7b8f63, 0xa4ab7c, 0x8fa97f, 0x6e8c66, 0x7d8f88, 0xa9a878,
-      0x8c7f6e, 0x9aa7b0, 0xb9b18a, 0x7c6f63],
-    runner: [0xa8896a, 0xb5917a, 0xa99b62, 0xb37a5e, 0xc09a6f, 0x9c7f56, 0xbd7f63, 0x8f7a66,
-      0xcaa07a, 0x9c6a55],
-    crawler: [0x8d7a5f, 0x7b6a55, 0x9a8461, 0x6f6455, 0xa08a6a, 0x6f7570, 0x8a7b58, 0xa89680],
-    screamer: [0xb0aa95, 0xc4bca7, 0x9f988b, 0xd0c4ae, 0xa9a396, 0xb9aeb0, 0xcbbfa2, 0xa6b0b4],
-    brute: [0x6f7a58, 0x5f6b4d, 0x7d8560, 0x646b4a, 0x58604a, 0x7a7459, 0x5e6670, 0x6d5f4a,
-      0x77807a, 0x8a7a58],
-    // 尸鸦：黑、灰、暗蓝灰、烂草绿混着来，远处一群看过去就是不干净的一片
-    bird: [0x363b41, 0x2b2f34, 0x454c52, 0x505054, 0x3c4642, 0x55504a, 0x2e3a38, 0x5c605a,
-      0x44403c, 0x38503f]
+    walker: [0xc9bfa5, 0xd2c6a6, 0xbdb08f, 0xd8cbb0, 0xc4b79b, 0xcfc2a4],
+    runner: [0xc9a58a, 0xd2ac8e, 0xbb9a80, 0xd8b393, 0xc5a075, 0xcf9f86],
+    crawler: [0xb5a888, 0xc0b191, 0xa99c7d, 0xcabf9d],
+    screamer: [0xdfd5c2, 0xe6dcc8, 0xd6cbb6, 0xd8cac2],
+    brute: [0x9aa27e, 0xa5ad86, 0x8e9a76],
+    // 尸鸦：墨黑、冷灰、暗蓝灰，像一笔浓墨点在天上
+    bird: [0x3a3d42, 0x2e3237, 0x464b52, 0x4f5459, 0x363d3c, 0x2b3330]
   };
+  // 破衣裳的颜色：旧靛蓝、赭红、米白、苔绿，动画里那种洗得发白的布
+  const CLOTH_SETS = {
+    walker: [0x6e7b8a, 0x8a7f6a, 0x7c6f5f, 0x5d6b72, 0x8f7f63, 0x6b7480, 0x7a6a52],
+    runner: [0xa4644b, 0xb07354, 0x8f6248, 0xc08a63, 0x96604a, 0xb98a68],
+    crawler: [0x6b5a4a, 0x7d6a55, 0x584c3f, 0x8a7a63],
+    screamer: [0xb8ae98, 0xa79e88, 0xc2b8a2, 0x9f9680],
+    brute: [0x55613f, 0x4b5636, 0x616b4a, 0x5a6440],
+    bird: [0x3a3d42]
+  };
+  function pickClothColor(type) {
+    const list = CLOTH_SETS[type] || [0x8a7f6a];
+    const c = new THREE.Color(list[(Math.random() * list.length) | 0]);
+    const hsl = { h: 0, s: 0, l: 0 };
+    c.getHSL(hsl);
+    c.setHSL((hsl.h + (Math.random() - 0.5) * 0.05 + 1) % 1,
+      Math.max(0.06, Math.min(1, hsl.s + (Math.random() - 0.5) * 0.12)),
+      Math.max(0.15, Math.min(0.9, hsl.l + (Math.random() - 0.5) * 0.1)));
+    return c;
+  }
+
+  /* ---- 手绘造型三件套：圆椭球、锥台四肢、墨线描边 ---- */
+  function elli(mat, rx, ry, rz) {
+    const g = new THREE.SphereGeometry(1, 14, 10);
+    g.scale(rx, ry, rz);
+    return new THREE.Mesh(g, mat);
+  }
+  function tubeZ(mat, r1, r2, len) {         // 沿 Z 伸的胳膊
+    const g = new THREE.CylinderGeometry(r1, r2, len, 10, 1);
+    g.rotateX(Math.PI / 2);
+    return new THREE.Mesh(g, mat);
+  }
+  function tubeY(mat, r1, r2, len) {         // 沿 Y 伸的腿
+    return new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, 10, 1), mat);
+  }
+  function ink(mesh, mat, s) {                // 给部件套一层反向外壳＝描边
+    const o = new THREE.Mesh(mesh.geometry, mat);
+    o.scale.setScalar(s || 1.055);
+    mesh.add(o);
+    return mesh;
+  }
   function pickSkinColor(type, fallback) {
     const list = SKIN_SETS[type] || [fallback];
     const c = new THREE.Color(list[(Math.random() * list.length) | 0]);
@@ -1425,33 +1620,51 @@ body.layout #layoutHint{display:block}
     const group = new THREE.Group();
     const skinC = pickSkinColor(type, T.skin);
     const headC = headShadeOf(skinC);
-    const skinMat = new THREE.MeshLambertMaterial({ color: skinC });
-    const headMat = new THREE.MeshLambertMaterial({ color: headC });
+    const clothC = pickClothColor(type);
+    const skinMat = new THREE.MeshToonMaterial({ color: skinC });
+    const headMat = new THREE.MeshToonMaterial({ color: headC });
+    const clothMat = new THREE.MeshToonMaterial({ color: clothC });
+    // 墨线底色：反向放大的同形外壳，勾出动画片那种描边
+    const inkMat = new THREE.MeshLambertMaterial({ color: 0x3a352c, side: THREE.BackSide });
+    const darkMat = new THREE.MeshToonMaterial({ color: 0x2c2a24 });
+    // 头发用暖一点的深褐，不是死黑，跟整场的暖色调走
+    const hairMat = new THREE.MeshToonMaterial({ color: 0x453930 });
+    const clawMat = new THREE.MeshToonMaterial({ color: 0xd3c6a8 });
+    const goreMat = new THREE.MeshToonMaterial({ color: 0x501310 });
+    const tongueMat = new THREE.MeshToonMaterial({ color: 0xa4514a });
+    const eyeMat = new THREE.MeshToonMaterial({ color: 0x1a1917 });
+    const extraMats = [clawMat, goreMat, tongueMat];
 
     let body, head, headHit, armL, armR, legL, legR, headLocalY, armLocalY, legLocalY;
 
     if (T.fly) {
-      // 尸鸦：鸟身朝 +Z，翅膀绕根部扇动，头上一粒红眼、一支尖喙
-      body = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.62), skinMat);
+      // 尸鸦：圆身子、暖色尖喙、豆子眼，翅膀还是手绘羽片
+      body = ink(elli(skinMat, 0.16, 0.14, 0.32), inkMat, 1.07);
       body.position.set(0, 0, 0);
-      head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), headMat);
-      head.position.set(0, 0.11, 0.36);
+      head = ink(elli(headMat, 0.15, 0.145, 0.16), inkMat, 1.06);
+      head.position.set(0, 0.11, 0.34);
       headHit = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6),
         new THREE.MeshBasicMaterial({ visible: false }));
       headHit.position.copy(head.position);
       headHit.visible = false;
 
-      const darkMat = new THREE.MeshLambertMaterial({ color: 0x1d2025 });
-      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.22, 6), darkMat);
+      const beakMat = new THREE.MeshToonMaterial({ color: 0xc08a4f });
+      extraMats.push(beakMat);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.24, 8), beakMat);
       beak.rotation.x = Math.PI / 2;
-      beak.position.set(0, 0.09, 0.54);
+      beak.position.set(0, 0.08, 0.52);
       group.add(beak);
 
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xd8433a });
+      // 眼睛：小白珠＋黑瞳，远看是两粒亮豆子
+      const eyeWhite = new THREE.MeshToonMaterial({ color: 0xf3e9d0 });
+      extraMats.push(eyeWhite);
       [-1, 1].forEach(function (s) {
-        const e = new THREE.Mesh(new THREE.SphereGeometry(0.034, 6, 6), eyeMat);
-        e.position.set(s * 0.08, 0.16, 0.43);
-        group.add(e);
+        const w = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeWhite);
+        w.position.set(s * 0.09, 0.16, 0.42);
+        group.add(w);
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eyeMat);
+        p.position.set(s * 0.10, 0.16, 0.455);
+        group.add(p);
       });
 
       // 翅膀几何体先平移，把旋转轴挪到翅根，这样转 z 就是扇翅
@@ -1474,11 +1687,10 @@ body.layout #layoutHint{display:block}
       armR = new THREE.Mesh(wingGeo(1), skinMat);
       armR.position.set(0.15, 0.05, 0.02);
       // 翅尖几根翘起来的残羽
-      const darkMat2 = new THREE.MeshLambertMaterial({ color: 0x22262b });
       [-1, 1].forEach(function (s) {
         const w = s < 0 ? armL : armR;
         for (let k = 0; k < 3; k++) {
-          const f = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.24), darkMat2);
+          const f = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.24), darkMat);
           f.position.set(s * (0.34 + k * 0.06), 0.01, -0.14 - k * 0.03);
           f.rotation.y = -s * (0.25 + k * 0.12);
           w.add(f);
@@ -1493,78 +1705,285 @@ body.layout #layoutHint{display:block}
         }
       });
 
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.045, 0.32), skinMat);
-      tail.position.set(0, 0.01, -0.42);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, 0.3), skinMat);
+      tail.position.set(0, 0.01, -0.4);
       tail.rotation.x = 0.14;
       group.add(tail);
 
-      legL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.05), darkMat);
-      legL.position.set(-0.08, -0.2, -0.02);
-      legR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.05), darkMat);
-      legR.position.set(0.08, -0.2, -0.02);
+      legL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.05), darkMat);
+      legL.position.set(-0.08, -0.18, -0.02);
+      legR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.05), darkMat);
+      legR.position.set(0.08, -0.18, -0.02);
 
-      headLocalY = 0.11; armLocalY = 0.05; legLocalY = -0.2;
+      headLocalY = 0.11; armLocalY = 0.05; legLocalY = -0.18;
     } else if (T.low) {
       // 爬尸：贴地爬，头很低，要压枪打
-      body = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.4, 0.86), skinMat);
-      body.position.set(0, 0.3, 0);
-      head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), headMat);
-      head.position.set(0, 0.34, 0.5);
+      body = ink(elli(clothMat, 0.24, 0.17, 0.5), inkMat);
+      body.position.set(0, 0.27, -0.02);
+      head = ink(elli(headMat, 0.19, 0.2, 0.19), inkMat);
+      head.position.set(0, 0.3, 0.52);
       headHit = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6),
         new THREE.MeshBasicMaterial({ visible: false }));
       headHit.position.copy(head.position);
       headHit.visible = false;
-      armL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.5), skinMat);
-      armL.position.set(-0.24, 0.16, 0.62);
-      armR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.5), skinMat);
-      armR.position.set(0.24, 0.16, 0.62);
-      legL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.52), skinMat);
-      legL.position.set(-0.16, 0.14, -0.5);
-      legR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.52), skinMat);
-      legR.position.set(0.16, 0.14, -0.5);
-      headLocalY = 0.4; armLocalY = 0.3; legLocalY = 0.25;
+      // 黑豆眼＋压下来的眉
+      [-1, 1].forEach(function (s) {
+        const e = elli(eyeMat, 0.031, 0.038, 0.02);
+        e.position.set(s * 0.075, 0.33, 0.68);
+        group.add(e);
+        const brow = elli(darkMat, 0.052, 0.016, 0.02);
+        brow.position.set(s * 0.078, 0.378, 0.665);
+        brow.rotation.z = s * 0.42;
+        group.add(brow);
+      });
+      // 血盆大口：外圈暗红唇、里面黑洞，舌头拖在地上
+      const cLip = elli(goreMat, 0.128, 0.095, 0.03);
+      cLip.position.set(0, 0.238, 0.672);
+      group.add(cLip);
+      const cMouth = elli(darkMat, 0.108, 0.076, 0.034);
+      cMouth.position.set(0, 0.238, 0.692);
+      group.add(cMouth);
+      const cTongue = elli(tongueMat, 0.045, 0.022, 0.082);
+      cTongue.position.set(0, 0.196, 0.712);
+      cTongue.rotation.x = 0.82;
+      group.add(cTongue);
+      const cToothMat = new THREE.MeshToonMaterial({ color: 0xefe6cd });
+      extraMats.push(cToothMat);
+      for (let ti = 0; ti < 3; ti++) {
+        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.026, 4), cToothMat);
+        tooth.position.set((ti - 1) * 0.032, 0.252, 0.715);
+        tooth.rotation.x = Math.PI;
+        group.add(tooth);
+      }
+      // 两只手往前扒地，两条腿朝后蹬
+      armL = ink(tubeZ(skinMat, 0.056, 0.05, 0.5), inkMat);
+      armL.position.set(-0.17, 0.14, 0.6);
+      armR = ink(tubeZ(skinMat, 0.056, 0.05, 0.5), inkMat);
+      armR.position.set(0.17, 0.14, 0.6);
+      // 扒地的手指头，长成爪子
+      [-1, 1].forEach(function (s) {
+        const arm = s < 0 ? armL : armR;
+        for (let ci = 0; ci < 3; ci++) {
+          const claw = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.055, 5), clawMat);
+          claw.position.set((ci - 1) * 0.022, -0.008, 0.265);
+          claw.rotation.x = Math.PI / 2;
+          arm.add(claw);
+        }
+      });
+      legL = ink(tubeZ(clothMat, 0.06, 0.054, 0.46), inkMat);
+      legL.position.set(-0.12, 0.12, -0.5);
+      legR = ink(tubeZ(clothMat, 0.06, 0.054, 0.46), inkMat);
+      legR.position.set(0.12, 0.12, -0.5);
+      headLocalY = 0.32; armLocalY = 0.2; legLocalY = 0.18;
     } else {
-      const bw = T.heavy ? 0.86 : (type === 'screamer' ? 0.52 : 0.62);
-      const bh = T.heavy ? 1.06 : (type === 'screamer' ? 1.02 : 0.95);
-      const bd = T.heavy ? 0.56 : (type === 'screamer' ? 0.34 : 0.42);
-      body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), skinMat);
-      body.position.y = 0.78;
-      head = new THREE.Mesh(new THREE.SphereGeometry(T.heavy ? 0.27 : 0.23, 12, 10), headMat);
-      head.position.set(0, T.heavy ? 1.56 : 1.5, 0.04);
-      headHit = new THREE.Mesh(new THREE.SphereGeometry(T.heavy ? 0.4 : 0.32, 8, 6),
+      const heavy = !!T.heavy;
+      const slim = type === 'screamer';
+      const hr = heavy ? 0.26 : 0.22;
+      const torsoW = heavy ? 0.40 : (slim ? 0.23 : 0.27);
+      const torsoH = heavy ? 0.28 : 0.24;
+      const torsoD = heavy ? 0.24 : (slim ? 0.16 : 0.19);
+      const legR2 = heavy ? 0.115 : (slim ? 0.066 : 0.074);
+      const armR2 = heavy ? 0.105 : (slim ? 0.058 : 0.068);
+      const hipX = heavy ? 0.19 : (slim ? 0.11 : 0.13);
+      const headY = heavy ? 1.56 : 1.5;
+
+      // 躯干：一件破衣裳裹着的上身，往前探着走
+      body = ink(elli(clothMat, torsoW, torsoH, torsoD), inkMat);
+      body.position.y = 1.08;
+      body.rotation.x = 0.13;                        // 背驼下去，俯冲向前的架势
+      // 胸前一道破口：斜着撕开的一摊，边上挂两道血
+      const wound = elli(goreMat, torsoW * 0.24, torsoH * 0.1, torsoD * 0.14);
+      wound.position.set(torsoW * 0.3, -torsoH * 0.02, torsoD * 0.9);
+      wound.rotation.z = 0.95;
+      body.add(wound);
+      const wound2 = elli(goreMat, torsoW * 0.07, torsoH * 0.16, torsoD * 0.12);
+      wound2.position.set(torsoW * 0.27, -torsoH * 0.2, torsoD * 0.87);
+      body.add(wound2);
+      // 脖子
+      const neck = tubeY(skinMat, 0.06, 0.068, 0.16);
+      neck.position.set(0, 1.36, 0);
+      group.add(neck);
+
+      // 头：圆脸，两个黑豆眼，脑门上一撮乱发
+      head = ink(elli(headMat, hr, hr * 1.06, hr * 0.94), inkMat, 1.04);
+      head.position.set(0, headY, 0.08);
+      head.rotation.x = 0.26;                        // 头往前栽一点，才有尸的气
+      head.rotation.z = (Math.random() - 0.5) * 0.18; // 脑袋歪着，看着更不正常
+      headHit = new THREE.Mesh(new THREE.SphereGeometry(heavy ? 0.4 : 0.32, 8, 6),
         new THREE.MeshBasicMaterial({ visible: false }));
       headHit.position.copy(head.position);
       headHit.visible = false;
-      const aw = T.heavy ? 0.2 : 0.13;
-      armL = new THREE.Mesh(new THREE.BoxGeometry(aw, aw, 0.62), skinMat);
-      armL.position.set(T.heavy ? -0.42 : -0.3, 1.14, 0.3);
-      armR = new THREE.Mesh(new THREE.BoxGeometry(aw, aw, 0.62), skinMat);
-      armR.position.set(T.heavy ? 0.42 : 0.3, 1.14, 0.3);
-      legL = new THREE.Mesh(new THREE.BoxGeometry(T.heavy ? 0.24 : 0.17, 0.78, T.heavy ? 0.28 : 0.2), skinMat);
-      legL.position.set(T.heavy ? -0.2 : -0.14, 0.4, 0);
-      legR = new THREE.Mesh(new THREE.BoxGeometry(T.heavy ? 0.24 : 0.17, 0.78, T.heavy ? 0.28 : 0.2), skinMat);
-      legR.position.set(T.heavy ? 0.2 : 0.14, 0.4, 0);
-      headLocalY = head.position.y; armLocalY = 1.15; legLocalY = 0.45;
-
-      if (T.heavy) {
-        // 巨尸：加两块肩甲和更粗的躯干，一眼认出来
-        const padMat = new THREE.MeshLambertMaterial({ color: 0x4f5a3d });
+      const eyeWhiteMat = new THREE.MeshToonMaterial({ color: 0xf6efdd });
+      extraMats.push(eyeWhiteMat);
+      [-1, 1].forEach(function (s) {
+        // 眼窝先压一圈暗的，眼睛就陷进去了
+        const socket = elli(darkMat, hr * 0.205, hr * 0.215, hr * 0.05);
+        socket.position.set(s * hr * 0.35, hr * 0.0, hr * 0.865);
+        head.add(socket);
+        // 眼白做成贴在脸皮外侧的一层，整个椭圆都露在外面，看着是圆眼睛
+        const w = elli(eyeWhiteMat, hr * 0.122, hr * 0.132, hr * 0.062);
+        w.position.set(s * hr * 0.36, hr * 0.005, hr * 0.905);
+        head.add(w);
+        const e = elli(eyeMat, hr * 0.092, hr * 0.098, hr * 0.05);
+        e.position.set(s * hr * 0.365, -hr * 0.005, hr * 0.945);
+        head.add(e);
+        // 压下来的眉：内端低、外端高，眼睛一下就横了
+        const brow = elli(darkMat, hr * 0.215, hr * 0.058, hr * 0.06);
+        brow.position.set(s * hr * 0.335, hr * 0.245, hr * 0.905);
+        brow.rotation.z = s * 0.46;
+        head.add(brow);
+      });
+      // 两只小耳朵、一个鼻头，脸才像张人脸而不是个球
+      [-1, 1].forEach(function (s) {
+        const ear = elli(headMat, hr * 0.12, hr * 0.19, hr * 0.13);
+        ear.position.set(s * hr * 0.96, 0, -hr * 0.02);
+        head.add(ear);
+      });
+      const nose = elli(headMat, hr * 0.10, hr * 0.082, hr * 0.088);
+      nose.position.set(0, -hr * 0.1, hr * 0.915);
+      head.add(nose);
+      // 咧开的嘴＋一排尖牙，嘴角还挂着血（啸尸另有张大的嘴，这里不画）
+      if (!T.scream) {
+        const toothMat = new THREE.MeshToonMaterial({ color: 0xefe6cd });
+        extraMats.push(toothMat);
+        const bloodMat = new THREE.MeshToonMaterial({ color: 0x741c17 });
+        extraMats.push(bloodMat);
+        // 血盆大口：外圈暗红唇、嘴洞里发黑，舌头从下沿垂出来
+        const lip = elli(goreMat, hr * 0.415, hr * 0.275, hr * 0.07);
+        lip.position.set(0, -hr * 0.345, hr * 0.835);
+        head.add(lip);
+        const mouth = elli(darkMat, hr * 0.355, hr * 0.225, hr * 0.095);
+        mouth.position.set(0, -hr * 0.345, hr * 0.875);
+        head.add(mouth);
+        const tongue = elli(tongueMat, hr * 0.15, hr * 0.062, hr * 0.26);
+        tongue.position.set(0, -hr * 0.445, hr * 1.005);
+        tongue.rotation.x = 0.78;
+        head.add(tongue);
+        // 嘴角撕裂：两边各破一块，露着暗红的肉
         [-1, 1].forEach(function (s) {
-          const pad = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.42), padMat);
-          pad.position.set(s * 0.44, 1.34, 0);
+          const tear = elli(bloodMat, hr * 0.075, hr * 0.055, hr * 0.05);
+          tear.position.set(s * hr * 0.225, -hr * 0.375, hr * 0.80);
+          head.add(tear);
+        });
+        // 上排獠牙：从嘴的上沿往下扎，尖儿露在嘴唇外
+        for (let ti = 0; ti < 4; ti++) {
+          const tooth = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.038, hr * 0.115, 4), toothMat);
+          tooth.position.set((ti - 1.5) * hr * 0.145, -hr * 0.29, hr * 0.945);
+          tooth.rotation.x = Math.PI;                    // 尖朝下，像獠牙
+          head.add(tooth);
+        }
+        // 下排两颗往上顶的小牙，嘴就参差了
+        [-1, 1].forEach(function (s) {
+          const tooth = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.032, hr * 0.08, 4), toothMat);
+          tooth.position.set(s * hr * 0.12, -hr * 0.445, hr * 0.945);
+          head.add(tooth);
+        });
+        // 下巴上的血：一道抹开的血印 + 一颗往下滴的
+        const smear = elli(bloodMat, hr * 0.13, hr * 0.07, hr * 0.045);
+        smear.position.set(hr * 0.04, -hr * 0.46, hr * 0.865);
+        head.add(smear);
+        const drip = elli(bloodMat, hr * 0.034, hr * 0.09, hr * 0.032);
+        drip.position.set(hr * 0.05, -hr * 0.585, hr * 0.85);
+        head.add(drip);
+        // 嘴角挂下来的一道血线
+        [-1, 1].forEach(function (s) {
+          const line = elli(bloodMat, hr * 0.026, hr * 0.075, hr * 0.026);
+          line.position.set(s * hr * 0.185, -hr * 0.48, hr * 0.83);
+          head.add(line);
+        });
+      }
+      if (!heavy) {
+        // 头顶一层短发，用半球贴着脑袋扣下去，边缘是一圈干净的线
+        const hairGeo = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.46);
+        hairGeo.scale(hr * 1.03, hr * 1.09, hr * 0.97);
+        const hair = new THREE.Mesh(hairGeo, hairMat);
+        head.add(hair);
+      }
+
+      // 胳膊伸直往前够，手是个小圆球
+      armL = ink(tubeZ(skinMat, armR2, armR2 * 0.86, 0.58), inkMat);
+      armL.position.set(-(torsoW * 0.94), 1.24, 0.29);
+      armR = ink(tubeZ(skinMat, armR2, armR2 * 0.86, 0.58), inkMat);
+      armR.position.set(torsoW * 0.94, 1.24, 0.29);
+      // 胳膊朝外八字张开一点，正面看才看得出是在伸手
+      armL.rotation.y = -0.3; armL.rotation.x = 0.26;
+      armR.rotation.y = 0.3; armR.rotation.x = 0.26;
+      const handL = elli(skinMat, armR2 * 1.4, armR2 * 1.4, armR2 * 1.4);
+      handL.position.set(0, 0, 0.29);
+      armL.add(handL);
+      const handR = elli(skinMat, armR2 * 1.4, armR2 * 1.4, armR2 * 1.4);
+      handR.position.set(0, 0, 0.29);
+      armR.add(handR);
+      // 三根往前伸的骨爪，抓人的样子
+      [-1, 1].forEach(function (s) {
+        const arm = s < 0 ? armL : armR;
+        for (let ci = 0; ci < 3; ci++) {
+          const claw = new THREE.Mesh(new THREE.ConeGeometry(armR2 * 0.15, armR2 * 0.95, 5), clawMat);
+          claw.position.set((ci - 1) * armR2 * 0.66, -armR2 * 0.42, 0.36);
+          claw.rotation.x = Math.PI / 2 + 0.26;          // 往前下方勾，像指甲
+          // 爪尖一点血
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(armR2 * 0.085, armR2 * 0.2, 5), goreMat);
+          tip.position.set(0, armR2 * 0.36, 0);
+          claw.add(tip);
+          arm.add(claw);
+        }
+      });
+      // 破袖子：肩上一截布，胳膊才有粗有细
+      [-1, 1].forEach(function (s) {
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(armR2 * 1.55, armR2 * 1.42, 0.24, 10), clothMat);
+        sleeve.rotation.x = Math.PI / 2;
+        sleeve.position.set(0, 0, -0.12);
+        (s < 0 ? armL : armR).add(sleeve);
+      });
+
+      // 腿：裤子＋小脚
+      legL = ink(tubeY(clothMat, legR2 * 1.06, legR2, 0.86), inkMat);
+      legL.position.set(-hipX, 0.47, 0);
+      legR = ink(tubeY(clothMat, legR2 * 1.06, legR2, 0.86), inkMat);
+      legR.position.set(hipX, 0.47, 0);
+      [-1, 1].forEach(function (s) {
+        const f = elli(darkMat, legR2 * 1.2, 0.05, 0.145);
+        f.position.set(s * hipX, 0.05, 0.05);
+        group.add(f);
+      });
+      headLocalY = headY; armLocalY = 1.24; legLocalY = 0.45;
+
+      if (heavy) {
+        // 巨尸：两块软肩甲，上面扎着两根骨头
+        const boneMat2 = new THREE.MeshToonMaterial({ color: 0xe0d6bd });
+        extraMats.push(boneMat2);
+        [-1, 1].forEach(function (s) {
+          const pad = ink(elli(darkMat, 0.15, 0.11, 0.19), inkMat);
+          pad.position.set(s * 0.36, 1.3, 0.02);
           group.add(pad);
+          // 骨刺：朝外上方扎
+          for (let si = 0; si < 3; si++) {
+            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.26 + si * 0.06, 5), boneMat2);
+            spike.position.set(s * (0.3 + si * 0.05), 1.42 + si * 0.02, 0.13 - si * 0.11);
+            spike.rotation.z = -s * (0.3 + si * 0.12);
+            spike.rotation.x = -0.15;
+            ink(spike, inkMat);
+            group.add(spike);
+          }
         });
       } else if (T.scream) {
-        // 啸尸：下巴张开的黑洞 + 头顶一圈骨刺
-        const maw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.12),
-          new THREE.MeshLambertMaterial({ color: 0x3a2118 }));
-        maw.position.set(0, 1.39, 0.2);
-        group.add(maw);
-        const boneMat = new THREE.MeshLambertMaterial({ color: 0xd9d3bb });
+        // 啸尸：一张咧到耳根的血盆大口 + 长舌头 + 头顶一圈白骨头
+        const mawLip = elli(goreMat, hr * 0.4, hr * 0.42, hr * 0.1);
+        mawLip.position.set(0, -hr * 0.26, hr * 0.835);
+        head.add(mawLip);
+        const maw = elli(darkMat, hr * 0.24, hr * 0.27, hr * 0.14);
+        maw.position.set(0, -hr * 0.28, hr * 0.88);
+        head.add(maw);
+        const mawTongue = elli(tongueMat, hr * 0.15, hr * 0.055, hr * 0.255);
+        mawTongue.position.set(0, -hr * 0.35, hr * 0.985);
+        mawTongue.rotation.x = 0.8;
+        head.add(mawTongue);
+        const boneMat = new THREE.MeshToonMaterial({ color: 0xe6ddc4 });
+        extraMats.push(boneMat);
         for (let i = 0; i < 5; i++) {
-          const spike = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.04), boneMat);
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.14, 6), boneMat);
           const a = (i / 5) * Math.PI * 2;
-          spike.position.set(Math.cos(a) * 0.16, 1.68, Math.sin(a) * 0.16);
+          spike.position.set(Math.cos(a) * 0.13, headY + 0.21, Math.sin(a) * 0.13);
           spike.rotation.z = Math.cos(a) * 0.5;
           spike.rotation.x = Math.sin(a) * 0.5;
           group.add(spike);
@@ -1587,9 +2006,10 @@ body.layout #layoutHint{display:block}
       headLocalY: headLocalY * T.scale, armLocalY: armLocalY * T.scale, legLocalY: legLocalY * T.scale,
       buffT: 0, screamCd: 2 + Math.random() * 4,
       state: 'active', breakT: 0, shake: 0,
-      atkCd: 0, flash: 0, mats: [skinMat, headMat], skinColor: skinC.getHex(), headColor: headC.getHex(),
+      atkCd: 0, flash: 0, mats: [skinMat, headMat, clothMat, inkMat, darkMat, hairMat, eyeMat].concat(extraMats),
+      skinColor: skinC.getHex(), headColor: headC.getHex(),
       body: body, limbPhase: Math.random() * 6.28,
-      head: head, headHit: headHit, armL: armL, armR: armR
+      head: head, headHit: headHit, armL: armL, armR: armR, legL: legL, legR: legR
     };
     if (T.fly) {
       // 尸鸦的飞行状态：绕圈 → 俯冲 → 拉起
@@ -1613,6 +2033,16 @@ body.layout #layoutHint{display:block}
     head.userData.part = 'head';
     headHit.userData.zombie = z;
     headHit.userData.part = 'head';
+    // 抽筋动画用的原始姿势与计时
+    z.baseR = {
+      armLx: armL.rotation.x, armLz: armL.rotation.z,
+      armRx: armR.rotation.x, armRz: armR.rotation.z,
+      legLx: legL.rotation.x, legLz: legL.rotation.z,
+      legRx: legR.rotation.x, legRz: legR.rotation.z,
+      headZ: head.rotation.z
+    };
+    z.crampCd = 1.2 + Math.random() * 3.5;
+    z.crampT = 0; z.crampPh = 0; z.crampS = 1;
     return z;
   }
 
@@ -2207,8 +2637,8 @@ body.layout #layoutHint{display:block}
     const crawlers = n >= 2 ? Math.min(3, 1 + Math.floor((n - 2) / 2)) : 0;
     const screamers = n >= 3 ? Math.min(2, 1 + Math.floor((n - 3) / 3)) : 0;
     const brutes = n >= 4 ? Math.min(3, 1 + Math.floor((n - 4) / 3)) : 0;
-    // 尸鸦第 2 波开始上天，之后每两三波多一只，最多四五只一起转
-    const birds = n >= 2 ? Math.min(5, 2 + Math.floor((n - 2) / 2)) : 0;
+    // 尸鸦第 2 波开始上天，之后每两三波多一只，最多四五只一起转（菜单里关掉就一只都不出）
+    const birds = (n >= 2 && birdsEnabled) ? Math.min(5, 2 + Math.floor((n - 2) / 2)) : 0;
     const special = [];
     for (let i = 0; i < runners; i++) special.push('runner');
     for (let i = 0; i < crawlers; i++) special.push('crawler');
@@ -2280,7 +2710,8 @@ body.layout #layoutHint{display:block}
   document.addEventListener('pointerlockchange', function () {
     const locked = document.pointerLockElement === canvas;
     if (locked) ui.touchUI.classList.add('hidden');   // 桌面端锁定鼠标后收起触屏按键
-    if (!locked && state === 'playing') {
+    if (!locked && state === 'playing' && !pad.connected) {
+      // 用手柄玩的时候不因为鼠标解锁而弹暂停
       state = 'paused';
       if (ui.chestPrompt) ui.chestPrompt.classList.remove('on');
       ui.pause.classList.remove('hidden');
@@ -2334,21 +2765,135 @@ body.layout #layoutHint{display:block}
 
   document.addEventListener('keyup', function (e) { keys[e.code] = false; });
 
-  ui.start.addEventListener('click', function () {
+  function startGame() {
+    if (state !== 'menu') return;
     initAudio();
     ui.start.classList.add('hidden');
     state = 'playing';
-    requestLock();
+    applyOrientation();
+    tryLockLandscape();
+    if (!pad.connected) requestLock();     // 用手柄玩就不抢鼠标锁
     resetGame();
-  });
+  }
+
+  function togglePause() {
+    if (state === 'playing') {
+      state = 'paused';
+      if (ui.chestPrompt) ui.chestPrompt.classList.remove('on');
+      ui.pause.classList.remove('hidden');
+      if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
+    } else if (state === 'paused') {
+      ui.pause.classList.add('hidden');
+      state = 'playing';
+      if (!pad.connected) requestLock();
+    }
+  }
+
+  ui.start.addEventListener('click', startGame);
 
   ui.pause.addEventListener('click', function () {
     ui.pause.classList.add('hidden');
     state = 'playing';
-    requestLock();
+    if (!pad.connected) requestLock();
   });
 
   ui.death.addEventListener('click', function () { restart(); });
+
+  /* ================= 开始菜单：尸鸦开关 ================= */
+  // 关掉之后这一局（以及以后各局）都不会再刷尸鸦；开回来就照常从第 2 波起上天
+  function clearLiveBirds() {
+    for (let i = zombies.length - 1; i >= 0; i--) {
+      const z = zombies[i];
+      if (z.def && z.def.fly) { removeZombie(z); zombies.splice(i, 1); }
+    }
+    for (let i = wave.queue.length - 1; i >= 0; i--) {
+      if (wave.queue[i] === 'bird') {
+        wave.queue.splice(i, 1);
+        wave.total = Math.max(0, wave.total - 1);
+      }
+    }
+  }
+
+  function syncBirdToggle() {
+    const on = birdsEnabled;
+    if (ui.optBird) {
+      ui.optBird.classList.toggle('on', on);
+      ui.optBird.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const lb = ui.optBird.querySelector('b');
+      if (lb) lb.textContent = on ? '开' : '关';
+    }
+    if (ui.optBirdNote) {
+      ui.optBirdNote.textContent = on ? '会从屋顶上空盘旋俯冲，抬头打' : '已关闭 · 全程不会出现尸鸦';
+    }
+    const liB = document.getElementById('liBird');
+    if (liB) liB.classList.toggle('dim', !on);
+  }
+
+  function flipBirds() {
+    birdsEnabled = !birdsEnabled;
+    try { localStorage.setItem(BIRD_KEY, birdsEnabled ? 'on' : 'off'); } catch (err) {}
+    syncBirdToggle();
+    if (!birdsEnabled) clearLiveBirds();
+  }
+
+  if (ui.optBird) {
+    // 点开关不能顺带触发“点击开始游戏”，这里拦住冒泡
+    ui.optBird.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      flipBirds();
+    });
+    ui.optBird.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+    ui.optBird.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  }
+  syncBirdToggle();
+
+  /* ================= 开始菜单：强制横屏开关 ================= */
+  function syncLandToggle() {
+    const on = forceLandscape;
+    if (ui.optLand) {
+      ui.optLand.classList.toggle('on', on);
+      ui.optLand.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const lb = ui.optLand.querySelector('b');
+      if (lb) lb.textContent = on ? '开' : '关';
+    }
+    if (ui.optLandNote) {
+      ui.optLandNote.textContent = on ? '竖着拿手机也按横屏显示' : '跟随手机自身的屏幕方向';
+    }
+  }
+
+  function tryLockLandscape() {
+    try {
+      if (!forceLandscape || !TOUCH_ENABLED) return;
+      if (screen.orientation && screen.orientation.lock) {
+        const p = screen.orientation.lock('landscape');
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (err) {}
+  }
+
+  function flipLandscape() {
+    forceLandscape = !forceLandscape;
+    try { localStorage.setItem(LAND_KEY, forceLandscape ? 'on' : 'off'); } catch (err) {}
+    syncLandToggle();
+    applyOrientation();
+    if (forceLandscape) {
+      tryLockLandscape();
+    } else {
+      try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (err) {}
+    }
+  }
+
+  if (ui.optLand) {
+    ui.optLand.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      flipLandscape();
+    });
+    ui.optLand.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+    ui.optLand.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  }
+  syncLandToggle();
 
   // 鼠标锁丢失后，点击画面即可重新锁定
   canvas.addEventListener('click', function () {
@@ -2413,6 +2958,130 @@ body.layout #layoutHint{display:block}
   }
   function autoAimOff() { }
 
+  /* ================= 外接手柄（Gamepad API / 标准布局） ================= */
+  // 左摇杆走、右摇杆看、RT 开火、LT 举枪（按下那一下锁一次头）、A 跳、B 闪避、
+  // X 换弹、Y 切枪、LB 开箱、Start 暂停/继续、菜单里 A 或 Start 直接开局
+  const pad = { connected: false, id: '', mx: 0, my: 0, full: false, fire: false, aimDown: false, prev: {} };
+  const PAD_LOOK = 3.0;      // 右摇杆转视角速度（弧度/秒，想调手感动这里）
+  const PAD_DEAD = 0.17;     // 摇杆死区
+
+  function padAxis(v) {
+    if (typeof v !== 'number' || !isFinite(v)) return 0;
+    const a = Math.abs(v);
+    if (a < PAD_DEAD) return 0;
+    return (a - PAD_DEAD) / (1 - PAD_DEAD) * (v < 0 ? -1 : 1);
+  }
+
+  function padHeld(gp, i) {
+    const b = gp.buttons[i];
+    if (!b) return false;
+    return b.pressed || (b.value || 0) > 0.35;
+  }
+
+  // 手柄震动：开火抖一下，被咬抖重一点；浏览器不支持就静默跳过
+  function padRumble(strong, weak, ms) {
+    try {
+      const list = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (let i = 0; i < list.length; i++) {
+        const gp = list[i];
+        if (!gp || !gp.connected) continue;
+        const act = gp.vibrationActuator;
+        if (act && act.playEffect) {
+          act.playEffect('dual-rumble', { startDelay: 0, duration: ms || 60,
+            strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) });
+        }
+      }
+    } catch (e) { /* 不支持就算了 */ }
+  }
+
+  const PAD_HINT_OFF = '插上手柄按任意键即识别（Xbox / PS 标准布局通用）';
+  const PAD_HINT_ON = '左摇杆移动 · 右摇杆视角 · RT 开火 · LT 举枪锁头 · A 跳 · B 闪避 · X 换弹 · Y 切枪 · LB 开箱 · Start 暂停';
+
+  function syncPadHint() {
+    const li = document.getElementById('liPad');
+    if (!li) return;
+    li.innerHTML = '<span>手柄' + (pad.connected ? ' · 已连接' : '') + '</span>' + (pad.connected ? PAD_HINT_ON : PAD_HINT_OFF);
+    li.classList.toggle('on', pad.connected);
+  }
+
+  function setPadConnected(on, name) {
+    if (pad.connected === on) return;
+    pad.connected = on;
+    pad.prev = {};
+    pad.mx = pad.my = 0;
+    pad.full = false;
+    pad.fire = false;
+    pad.aimDown = false;
+    pad.id = on ? (name || '') : '';
+    if (on) {
+      if (ui.touchUI) ui.touchUI.classList.add('hidden');
+      const foot = document.getElementById('startFoot');
+      if (foot) foot.textContent = '手柄已连接 · 也可以用键盘鼠标玩';
+    }
+    syncPadHint();
+  }
+
+  function pollPad(dt) {
+    let gp = null;
+    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i] && list[i].connected) { gp = list[i]; break; }
+    }
+    if (!gp) { if (pad.connected) setPadConnected(false); return; }
+    if (!pad.connected) setPadConnected(true, gp.id);
+
+    // 两个摇杆
+    pad.mx = padAxis(gp.axes[0]);
+    pad.my = padAxis(gp.axes[1]);
+    pad.full = Math.hypot(pad.mx, pad.my) > 0.86;
+    const lx = padAxis(gp.axes[2]);
+    const ly = padAxis(gp.axes[3]);
+    if (state === 'playing' && (lx || ly)) {
+      const lim = Math.PI / 2 * 0.94;
+      const k = PAD_LOOK * (gun.aiming ? 0.55 : 1) * dt;
+      player.yaw -= lx * k;
+      player.pitch -= ly * k;
+      player.pitch = Math.max(-lim, Math.min(lim, player.pitch));
+    }
+    pad.fire = padHeld(gp, 7) || padHeld(gp, 5);     // RT 开火，RB 也能开
+
+    // 按下的那一帧才算一次
+    function pressed(i) {
+      const d = padHeld(gp, i);
+      const was = !!pad.prev[i];
+      pad.prev[i] = d;
+      return d && !was;
+    }
+    const pA = pressed(0), pB = pressed(1), pX = pressed(2), pY = pressed(3);
+    const pLB = pressed(4), pStart = pressed(9), pL3 = pressed(10);
+    const ltHeld = padHeld(gp, 6);
+
+    if (state === 'menu') { if (pStart || pA) startGame(); return; }
+    if (state === 'dead') { if (pStart || pA) restart(); return; }
+    if (pStart) { togglePause(); return; }
+    if (state !== 'playing') { pad.fire = false; return; }
+
+    if (pA) doJump();
+    if (pB) doDodge();
+    if (pX) startReload();
+    if (pY || pL3) switchWeapon((gun.idx + 1) % WEAPONS.length);
+    if (pLB) openNearChest();
+
+    // LT：按住举枪，按下的那一下锁一次头，松开解除
+    if (ltHeld && !pad.aimDown) { pad.aimDown = true; gun.aiming = true; autoAimOn(); }
+    else if (!ltHeld && pad.aimDown) { pad.aimDown = false; gun.aiming = false; autoAimOff(); }
+  }
+
+  window.addEventListener('gamepadconnected', function (e) {
+    setPadConnected(true, e.gamepad && e.gamepad.id);
+  });
+  window.addEventListener('gamepaddisconnected', function () {
+    setPadConnected(false);
+    pad.fire = false; pad.aimDown = false;
+    if (state === 'playing') gun.aiming = false;
+  });
+  syncPadHint();
+
   /* ================= 触屏控制 ================= */
   const stick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0, full: false };
   const look = { id: null, x: 0, y: 0 };
@@ -2426,7 +3095,7 @@ body.layout #layoutHint{display:block}
       return;
     }
     const portrait = window.innerHeight > window.innerWidth;
-    const want = (portrait && state === 'menu') ? 'block' : 'none';
+    const want = (portrait && state === 'menu' && !rotActive) ? 'block' : 'none';
     if (want !== rotCache) { rotCache = want; ui.rotateHint.style.display = want; }
   }
 
@@ -2435,8 +3104,9 @@ body.layout #layoutHint{display:block}
     e.preventDefault();
     const t = e.changedTouches[0];
     const r = ui.stickBase.getBoundingClientRect();
-    stick.ox = r.left + r.width / 2;
-    stick.oy = r.top + r.height / 2;
+    const c = screenToLocal(r.left + r.width / 2, r.top + r.height / 2);
+    stick.ox = c.x;
+    stick.oy = c.y;
     stick.id = t.identifier;
     stick.active = true;
     stickMove(t);
@@ -2444,8 +3114,9 @@ body.layout #layoutHint{display:block}
 
   function stickMove(t) {
     const max = Math.max(24, ui.stickBase.clientWidth * 0.4);
-    let dx = t.clientX - stick.ox;
-    let dy = t.clientY - stick.oy;
+    const p = screenToLocal(t.clientX, t.clientY);
+    let dx = p.x - stick.ox;
+    let dy = p.y - stick.oy;
     const len = Math.hypot(dx, dy) || 1;
     if (len > max) { dx = dx / len * max; dy = dy / len * max; }
     stick.dx = dx / max;
@@ -2513,9 +3184,10 @@ body.layout #layoutHint{display:block}
     if (layoutMode || state !== 'playing') return;
     e.preventDefault();
     const t = e.changedTouches[0];
+    const p = screenToLocal(t.clientX, t.clientY);
     look.id = t.identifier;
-    look.x = t.clientX;
-    look.y = t.clientY;
+    look.x = p.x;
+    look.y = p.y;
   }, { passive: false });
 
   document.addEventListener('touchmove', function (e) {
@@ -2529,11 +3201,12 @@ body.layout #layoutHint{display:block}
         stickMove(t);
       } else if (look.id !== null && t.identifier === look.id) {
         handled = true;
-        player.yaw -= (t.clientX - look.x) * TOUCH_LOOK;
-        player.pitch -= (t.clientY - look.y) * TOUCH_LOOK;
+        const p = screenToLocal(t.clientX, t.clientY);
+        player.yaw -= (p.x - look.x) * TOUCH_LOOK;
+        player.pitch -= (p.y - look.y) * TOUCH_LOOK;
         player.pitch = Math.max(-lim, Math.min(lim, player.pitch));
-        look.x = t.clientX;
-        look.y = t.clientY;
+        look.x = p.x;
+        look.y = p.y;
       }
     }
     if (handled) e.preventDefault();
@@ -2624,7 +3297,8 @@ body.layout #layoutHint{display:block}
   }
 
   function applyLayout() {
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const ld = layoutDims();
+    const vw = ld.w, vh = ld.h;
     LAYOUT_ITEMS.forEach(function (it) {
       const q = layoutMap[it.id];
       if (!it.el || !q) return;
@@ -2640,11 +3314,13 @@ body.layout #layoutHint{display:block}
   }
 
   function captureLayout() {
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const ld = layoutDims();
+    const vw = ld.w, vh = ld.h;
     LAYOUT_ITEMS.forEach(function (it) {
       if (!it.el) return;
       const r = it.el.getBoundingClientRect();
-      layoutMap[it.id] = { x: r.left / vw, y: r.top / vh };
+      const c = screenToLocal(r.left, r.top);
+      layoutMap[it.id] = { x: c.x / vw, y: c.y / vh };
     });
   }
 
@@ -2700,19 +3376,23 @@ body.layout #layoutHint{display:block}
 
   function layoutGrab(el, id, cx, cy) {
     const r = el.getBoundingClientRect();
+    const p = screenToLocal(cx, cy);
+    const tl = screenToLocal(r.left, r.top);
     dragEl = el;
     dragId = id;
-    dragOffX = cx - r.left;
-    dragOffY = cy - r.top;
+    dragOffX = p.x - tl.x;
+    dragOffY = p.y - tl.y;
     document.body.classList.add('dragging');
   }
 
   function layoutDrag(cx, cy) {
     if (!dragEl) return;
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const ld = layoutDims();
+    const vw = ld.w, vh = ld.h;
+    const p = screenToLocal(cx, cy);
     const w = dragEl.offsetWidth, h = dragEl.offsetHeight;
-    const x = Math.max(0, Math.min(vw - w, cx - dragOffX));
-    const y = Math.max(0, Math.min(vh - h, cy - dragOffY));
+    const x = Math.max(0, Math.min(vw - w, p.x - dragOffX));
+    const y = Math.max(0, Math.min(vh - h, p.y - dragOffY));
     dragEl.style.left = x + 'px';
     dragEl.style.top = y + 'px';
     dragEl.style.right = 'auto';
@@ -2845,6 +3525,7 @@ body.layout #layoutHint{display:block}
     if (w.key === 'rifle') sfxShotRifle();
     else if (w.key === 'shotgun') { sfxShotgun(); gun.pump = 1.1; }
     else sfxShot();
+    if (pad.connected) padRumble(w.key === 'shotgun' ? 0.4 : 0.22, 0.12, 70);
     // 霰弹一次 9 颗弹丸，开镜时收束一点；其它枪单发
     shootRay(w.pellets || 1, w.pellets ? (gun.aiming ? 0.62 : 1) : 1);
   }
@@ -3013,11 +3694,19 @@ body.layout #layoutHint{display:block}
       if (Math.abs(s) > 0.08) { wx += right.x * s; wz += right.z * s; }
     }
 
+    // 外接手柄左摇杆：推哪个方向就往哪走，推满自动冲刺
+    if (pad.connected && (pad.mx || pad.my)) {
+      const f = -pad.my;
+      const s = pad.mx;
+      if (Math.abs(f) > 0.02) { wx += fwd.x * f; wz += fwd.z * f; }
+      if (Math.abs(s) > 0.02) { wx += right.x * s; wz += right.z * s; }
+    }
+
     const wl = Math.hypot(wx, wz);
     if (wl > 0.001) { wx /= wl; wz /= wl; }
 
     let speed = C.player.walk;
-    if (keys['ShiftLeft'] || keys['ShiftRight'] || stick.full) speed *= C.player.sprint;
+    if (keys['ShiftLeft'] || keys['ShiftRight'] || stick.full || pad.full) speed *= C.player.sprint;
     if (gun.aiming) speed *= C.player.aimMul;
     if (buffs.spd > 0) speed *= 1.35;                        // 宝箱：疾行剂
     if (inWater(player.pos.x, player.pos.z)) speed *= 0.6;   // 涉水减速
@@ -3121,8 +3810,8 @@ body.layout #layoutHint{display:block}
     // 弹匣打空后自动装填
     if (gun.mag <= 0 && gun.reserve > 0 && !gun.reloading) startReload();
 
-    // 开火（鼠标左键或触屏开火键）
-    if ((mouseDown || touchFire) && gun.fireTimer <= 0 && !gun.reloading) fire();
+    // 开火（鼠标左键 / 触屏开火键 / 手柄 RT）
+    if ((mouseDown || touchFire || pad.fire) && gun.fireTimer <= 0 && !gun.reloading) fire();
 
     // 装填：分卸匣 / 插匣 / 拉栓三段推进，进度同时驱动 HUD 和枪身动画
     if (gun.reloading) {
@@ -3308,6 +3997,32 @@ body.layout #layoutHint{display:block}
       z.group.position.set(z.pos.x, zy + Math.abs(Math.sin(z.limbPhase)) * 0.035 - 0.02, z.pos.z);
       z.group.rotation.z = sway * 0.6;
       z.group.lookAt(px, z.group.position.y, pz);
+
+      // 抽筋：走着走着某只手（腿）突然抽一下，动作发僵
+      if (z.baseR && !z.def.fly) {
+        z.crampCd -= dt;
+        if (z.crampCd <= 0) {
+          z.crampCd = 2.4 + Math.random() * 4.6;
+          z.crampT = 0.16 + Math.random() * 0.2;
+          z.crampS = Math.random() < 0.5 ? -1 : 1;
+        }
+        let cr = 0;
+        if (z.crampT > 0) {
+          z.crampT -= dt;
+          z.crampPh += dt * 46;
+          cr = Math.sin(z.crampPh) * Math.max(0, Math.min(1, z.crampT / 0.1));
+        }
+        const R = z.baseR;
+        const aL = z.crampS < 0 ? cr : 0;
+        const aR = z.crampS > 0 ? cr : 0;
+        z.armL.rotation.x = R.armLx + aL * 0.55;
+        z.armR.rotation.x = R.armRx + aR * 0.55;
+        z.armL.rotation.z = R.armLz + aL * 0.3;
+        z.armR.rotation.z = R.armRz + aR * 0.3;
+        z.legL.rotation.x = R.legLx + aL * 0.45 + aR * 0.12;
+        z.legR.rotation.x = R.legRx + aR * 0.45 + aL * 0.12;
+        z.head.rotation.z = R.headZ + cr * 0.16;
+      }
 
       // 攻击
       if (z.atkCd > 0) z.atkCd -= dt;
@@ -3575,6 +4290,8 @@ body.layout #layoutHint{display:block}
 
     mouseDown = false;
     keys = Object.create(null);
+    pad.fire = false;
+    pad.aimDown = false;
     fieldTimer = 0;
     stickEnd();
     lookEnd();
@@ -3632,6 +4349,9 @@ body.layout #layoutHint{display:block}
     requestAnimationFrame(frame);
 
     if (document.documentElement.clientWidth !== viewW || document.documentElement.clientHeight !== viewH) fitView();
+    applyOrientation();
+    const ldNow = layoutDims();
+    if (ldNow.w !== viewW || ldNow.h !== viewH) fitView();
     checkOrientation();
 
     let dt = (now - lastTime) / 1000;
@@ -3639,9 +4359,11 @@ body.layout #layoutHint{display:block}
     if (!isFinite(dt) || dt < 0) dt = 0;
     dt = Math.min(dt, 0.25);
 
+    // 手柄输入：每帧轮询一次（浏览器只在按键/摇杆变化时才更新状态）
+    pollPad(Math.min(dt, 0.05));
+
     accum += dt;
-    let guard = 0;
-    while (accum >= STEP && guard < 16) {
+    let guard = 0;    while (accum >= STEP && guard < 16) {
       simulate(STEP);
       accum -= STEP;
       guard++;
