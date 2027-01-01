@@ -1299,7 +1299,7 @@ body.layout #layoutHint{display:block}
     {
       key: 'shotgun', name: 'M870 · 泵动霰弹枪', short: '霰弹',
       magMax: 6, reload: 2.6, fireInterval: 0.74,
-      dmgBody: 24, dmgHead: 38, pellets: 9, falloff: true,
+      dmgBody: 24, dmgHead: 38, pellets: 9, falloff: true, oneShot: true,
       recoil: 0.08, spreadBase: 0.026, spreadShot: 0.008, spreadMax: 0.05, spreadMove: 0.018,
       kick: 2.2, flash: 4.2,
       hip: [0.3, -0.22, -0.7], aim: [0.07, -0.105, -0.63]
@@ -3592,6 +3592,7 @@ body.layout #layoutHint{display:block}
       (hit.point.y - z.group.position.y) > z.headY;
     let dmg = headshot ? w.dmgHead : w.dmgBody;
     if (w.falloff) dmg *= Math.max(0.28, Math.min(1, 1 - (hit.distance - 8) / 26));   // 霰弹远了就散、就软
+    if (w.oneShot) dmg = Math.max(dmg, z.hp);                                          // 霰弹一枪毙命：一发弹丸命中即死
     if (buffs.dmg > 0) dmg *= 1.6;                                                    // 宝箱：强化弹
     z.hp -= dmg;
     z.flash = 0.1;
