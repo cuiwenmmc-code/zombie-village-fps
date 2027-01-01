@@ -1173,7 +1173,7 @@ body.layout #layoutHint{display:block}
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, groundH(x, z) + h / 2 - 0.05, z);
     scene.add(m);
-    obstacles.push({ x: x, z: z, hw: w / 2, hd: d / 2 });
+    obstacles.push({ x: x, z: z, hw: w / 2, hd: d / 2, top: groundH(x, z) + h - 0.05 });
   }
   addCover(-6.5, 17, 1.3, 1.3, 1.2, crateMat);
   addCover(-5.6, 18.4, 1.1, 1.1, 1.0, crateMat);
@@ -1189,7 +1189,9 @@ body.layout #layoutHint{display:block}
   const queue = new Int32Array(N * N);
 
   // 把矩形覆盖到的格子全部标死（薄墙也能挡住，1 米格子不再漏）
-  function markBlocked(cx, cz, hw, hd) {
+  // 每个格子的“顶面高度”（世界坐标 Y）。0 表示不可翻越（房屋、树、村界），有值表示矮障碍，跳到顶面之上就能过去
+  const blockTop = new Float32Array(N * N);
+  function markBlocked(cx, cz, hw, hd, topY) {
     const i0 = Math.max(0, Math.floor(cx - hw + HALF));
     const i1 = Math.min(N - 1, Math.floor(cx + hw + HALF));
     const j0 = Math.max(0, Math.floor(cz - hd + HALF));
@@ -1201,10 +1203,14 @@ body.layout #layoutHint{display:block}
         const x0 = i - HALF, x1 = x0 + 1;
         if (x1 <= cx - hw || x0 >= cx + hw) continue;
         blocked[j * N + i] = 1;
+        if (topY) {
+          const k = j * N + i;
+          if (topY > blockTop[k]) blockTop[k] = topY;
+        }
       }
     }
   }
-  obstacles.forEach(function (o) { markBlocked(o.x, o.z, o.hw, o.hd); });
+  obstacles.forEach(function (o) { markBlocked(o.x, o.z, o.hw, o.hd, o.top); });
   // 不规则村界外的格子全部封死，寻路不会往墙外绕
   (function sealOutside() {
     for (let j = 0; j < N; j++) {
@@ -3986,12 +3992,37 @@ body.layout #layoutHint{display:block}
   }
 
   /* ================= 玩家更新 ================= */
+  // 玩家专用碰撞：脚底高过矮障碍顶面（草垛/木箱/矮石墙）时可以直接过去，房屋、树、村界永远挡住
+  function solidAt(x, z, feetY) {
+    const cx = Math.floor(x + HALF), cz = Math.floor(z + HALF);
+    if (cx < 0 || cx > N - 1 || cz < 0 || cz > N - 1) return true;
+    const k = cz * N + cx;
+    if (blocked[k] !== 1) return false;
+    const top = blockTop[k];
+    if (!top) return true;                 // 没有顶面高度 = 不可翻越
+    return feetY < top - 0.12;             // 脚高过顶面 → 可以跨过去
+  }
   function isBlockedAt(x, z, r) {
+    const feetY = player.eye - C.player.height;
     const corners = [[r, r], [-r, r], [r, -r], [-r, -r]];
     for (let i = 0; i < corners.length; i++) {
-      if (cellBlocked(x + corners[i][0], z + corners[i][1])) return true;
+      if (solidAt(x + corners[i][0], z + corners[i][1], feetY)) return true;
     }
     return false;
+  }
+
+  // 落地高度：脚下地面，或者被自己踩住的矮障碍顶面（跳上草垛能站住）
+  function playerGroundH(x, z, feetY) {
+    let h = standH(x, z);
+    const r = C.player.radius;
+    const pts = [[r, r], [-r, r], [r, -r], [-r, -r], [0, 0]];
+    for (let i = 0; i < pts.length; i++) {
+      const cx = Math.floor(x + pts[i][0] + HALF), cz = Math.floor(z + pts[i][1] + HALF);
+      if (cx < 0 || cx > N - 1 || cz < 0 || cz > N - 1) continue;
+      const top = blockTop[cz * N + cx];
+      if (top > h && top <= feetY + 0.32) h = top;
+    }
+    return h;
   }
 
   /* ================= 跳跃 / 闪避 ================= */
@@ -4096,7 +4127,10 @@ body.layout #layoutHint{display:block}
     }
 
     // 跳跃与重力：脚下是真实地面高度（木桥上按桥面算），上下坡自动跟着走
-    const gh = standH(player.pos.x, player.pos.z);
+    // 下落时可以踩到矮障碍顶面（草垛/木箱/矮石墙），上升阶段按地面算，避免被顶面弹上去
+    const feetY = player.eye - C.player.height;
+    const gh = player.vy > 0 ? standH(player.pos.x, player.pos.z)
+                             : playerGroundH(player.pos.x, player.pos.z, feetY);
     const standEye = gh + C.player.height;
     if (!player.onGround) {
       player.vy -= C.player.gravity * dt;
