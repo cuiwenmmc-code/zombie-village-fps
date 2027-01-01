@@ -386,7 +386,7 @@ body.layout #layoutHint{display:block}
 
   <div id="topLeft">
     <div id="hpWrap"><div id="hpBar"></div></div>
-    <div id="hpText">生命 <b id="hpNum">100</b> / 100</div>
+    <div id="hpText">生命 <b id="hpNum">100</b> / <span id="hpMaxNum">100</span></div>
   </div>
 
   <div id="topRight">
@@ -501,7 +501,7 @@ body.layout #layoutHint{display:block}
       <li><span>霰弹枪</span>近距离一枪成片，越远散得越开、伤害越低</li>
       <li id="liTypes"><span>敌种</span>游尸 · 疾尸 · 爬尸 · 啸尸 · 巨尸 · <b>尸鸦</b></li>
       <li id="liBird"><span>尸鸦</span>贴着屋顶盘旋，时不时俯冲掠过；抬头打，一枪带走</li>
-      <li id="liChest"><span>宝箱</span>村里散着三只金圈木箱 · 走近按 E（手机点提示）开：回血 / 强化弹 / 疾行 / 减伤</li>
+      <li id="liChest"><span>宝箱</span>村里散着三只木箱，箱子装什么是随机的，光圈颜色就是类型：金=弹匣装弹量 ×2 · 绿=防弹衣（生命上限 ×2）· 橙=移速 ×2，三种都只在本回合有效；<b>走到箱子上就自动捡起</b></li>
       <li id="liPad"><span>手柄</span>插上手柄按任意键即识别（Xbox / PS 标准布局通用）</li>
       <li id="startHint"><span>提示</span>借木屋和矮墙卡位，涉水会变慢</li>
     </ul>
@@ -588,7 +588,7 @@ body.layout #layoutHint{display:block}
   /* ================= DOM ================= */
   const $ = function (id) { return document.getElementById(id); };
   const ui = {
-    hpBar: $('hpBar'), hpNum: $('hpNum'), mag: $('magNum'), res: $('resNum'), ammoBox: $('ammo'),
+    hpBar: $('hpBar'), hpNum: $('hpNum'), hpMaxNum: $('hpMaxNum'), mag: $('magNum'), res: $('resNum'), ammoBox: $('ammo'),
     waveNum: $('waveNum'), remain: $('remain'), kills: $('kills'),
     cross: $('crosshair'), hit: $('hitmarker'), feed: $('killfeed'),
     banner: $('banner'), banLbl: $('banLbl'), banNum: $('banNum'), banSub: $('banSub'),
@@ -1464,6 +1464,42 @@ body.layout #layoutHint{display:block}
     setTimeout(function () { beep(1470, 0.14, 'sine', 0.04, 1750); }, 280);
   }
 
+  /* ================= 脚步声（噪声 + 低频闷响） ================= */
+  let stepNoiseBuf = null;
+  function stepNoise(dur, vol, freq, q) {
+    if (!actx) return;
+    if (!stepNoiseBuf) {
+      const len = Math.floor(actx.sampleRate * 0.35);
+      stepNoiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+      const d = stepNoiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const t = actx.currentTime;
+    const src = actx.createBufferSource();
+    src.buffer = stepNoiseBuf;
+    const bp = actx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = freq;
+    bp.Q.value = q || 1.1;
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(actx.destination);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+  // 一脚踩实：鞋底蹭地的沙沙 + 体重压下去的闷音；跑步更重、更亮一点
+  function sfxStep(run) {
+    const f = (run ? 980 : 760) * (0.9 + Math.random() * 0.2);
+    stepNoise(run ? 0.10 : 0.085, run ? 0.052 : 0.038, f, 1.05);
+    beep(run ? 62 : 56, 0.055, 'sine', run ? 0.042 : 0.030, 34);
+  }
+  // 蹚水：溅起来的水声，比脚步声湿、散
+  function sfxSplashStep(run) {
+    stepNoise(run ? 0.15 : 0.13, run ? 0.05 : 0.036, 1900, 0.7);
+    stepNoise(0.09, 0.03, 520, 1.4);
+  }
+
   /* ================= 玩家 ================= */
   const player = {
     pos: new THREE.Vector3(0, 0, 14),
@@ -1473,6 +1509,7 @@ body.layout #layoutHint{display:block}
     dashT: 0, dashCd: 0, dashX: 0, dashZ: 0, iframes: 0, roll: 0, dip: 0, landT: 0,
     hp: 100, maxHp: 100,
     lastHurt: -99, bob: 0, shake: 0,
+    stepAcc: 0,
     kickT: 0, kickCd: 0
   };
 
@@ -3019,16 +3056,31 @@ body.layout #layoutHint{display:block}
 
   const chests = [];
   const CHEST_MAX = 3;
-  const CHEST_NEAR = 2.6;          // 走到多近能开
+  const CHEST_NEAR = 2.6;          // 手动开箱距离（键盘 E 还能用，手机直接碰就行）
+  const CHEST_PICK = 1.55;         // 走到这么近就自动捡走
   const buffs = { dmg: 0, spd: 0, armor: 0 };
+  // 本回合有效的三种箱子增益：弹匣装弹量 ×2 / 防弹衣（生命上限 ×2）/ 移速 ×2，波次结束就失效
+  const perks = { mag: false, armor: false, spd: false };
+  const BASE_MAXHP = 100;
+  const CHEST_KINDS = [
+    { key: 'mag', name: '弹匣扩容', desc: '本回合弹匣装弹量 ×2', color: 0xffd47a, tint: 0xd7a94e },
+    { key: 'armor', name: '防弹衣', desc: '本回合生命上限 ×2', color: 0x9ed06a, tint: 0x86a95c },
+    { key: 'spd', name: '疾行靴', desc: '本回合移动速度 ×2', color: 0xf0a95e, tint: 0xc98a4a }
+  ];
+  // 带扩容的弹匣容量
+  function magCap(w) { return (w || curW()).magMax * (perks.mag ? 2 : 1); }
   let buffCache = '';
   let toastTimer = 0;
 
-  function makeChest(x, z) {
+  function makeChest(x, z, kind) {
     const g = new THREE.Group();
     const y0 = groundH(x, z);
     g.position.set(x, y0, z);
     g.rotation.y = Math.random() * Math.PI * 2;   // 朝向随机，别整整齐齐
+    // 箱子里装什么在生成时就定了，箱扣颜色跟着变：金=弹匣、绿=防弹衣、橙=疾行
+    const kd = kind || CHEST_KINDS[Math.floor(Math.random() * CHEST_KINDS.length)];
+    const lockMat = new THREE.MeshLambertMaterial({ color: kd.tint });
+    const capMat = new THREE.MeshLambertMaterial({ color: kd.tint });
 
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.36, 0.5), chestWoodMat);
     body.position.y = 0.18;
@@ -3048,36 +3100,37 @@ body.layout #layoutHint{display:block}
     lidBandL.position.set(-0.2, 0.08, 0.25);
     const lidBandR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.18, 0.54), chestIronMat);
     lidBandR.position.set(0.2, 0.08, 0.25);
-    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.07), chestGoldMat);
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.07), lockMat);
     lock.position.set(0, 0.03, 0.5);
     lidPivot.add(lid, lidBandL, lidBandR, lock);
     g.add(body, seam, bandL, bandR, lidPivot);
 
     // 箱脚的铜角
     [[-0.3, 0.22], [0.3, 0.22], [-0.3, -0.22], [0.3, -0.22]].forEach(function (c) {
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), chestGoldMat);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), capMat);
       cap.position.set(c[0], 0.04, c[1]);
       g.add(cap);
     });
 
-    // 地面光圈 + 光柱
+    // 地面光圈 + 光柱（按箱子类型配色，老远就能看出是哪种）
     const ring = new THREE.Mesh(chestRingGeo, new THREE.MeshBasicMaterial({
-      color: 0xffd47a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false
+      color: kd.color, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false
     }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.03;
     ring.renderOrder = 3;
     const col = new THREE.Mesh(chestColGeo, new THREE.MeshBasicMaterial({
-      color: 0xffdc90, transparent: true, opacity: 0.06, side: THREE.DoubleSide,
+      color: kd.color, transparent: true, opacity: 0.06, side: THREE.DoubleSide,
       depthWrite: false, blending: THREE.AdditiveBlending
     }));
     col.position.y = 1.3;
     col.renderOrder = 3;
+    col.visible = false;      // 光柱在吉卜力画风里太抢戏，只留地面光圈和箱扣颜色
     g.add(ring, col);
 
     scene.add(g);
     const c = {
-      group: g, lid: lidPivot, ring: ring, col: col,
+      group: g, lid: lidPivot, ring: ring, col: col, kind: kd,
       x: x, z: z, y: y0, open: false, t: Math.random() * 6.28, openT: 0
     };
     chests.push(c);
@@ -3114,7 +3167,12 @@ body.layout #layoutHint{display:block}
     while (chests.length < CHEST_MAX) {
       const spot = pickChestSpot();
       if (!spot) break;
-      makeChest(spot.x, spot.z);
+      // 类型随机，但尽量别在这一轮里重复：手上没有的那种优先出
+      const used = {};
+      chests.forEach(function (c) { if (c.kind) used[c.kind.key] = true; });
+      const left = CHEST_KINDS.filter(function (k) { return !used[k.key]; });
+      const pool = left.length ? left : CHEST_KINDS;
+      makeChest(spot.x, spot.z, pool[Math.floor(Math.random() * pool.length)] || null);
     }
   }
 
@@ -3167,13 +3225,6 @@ body.layout #layoutHint{display:block}
     sparks.length = 0;
   }
 
-  const CHEST_REWARDS = [
-    { key: 'med', name: '医疗包', desc: '生命 +40' },
-    { key: 'dmg', name: '强化弹', desc: '伤害 ×1.6 · 20 秒' },
-    { key: 'spd', name: '疾行剂', desc: '移速 +35% · 20 秒' },
-    { key: 'armor', name: '铁壁涂层', desc: '受伤 −45% · 20 秒' }
-  ];
-
   function chestToast(title, name, desc) {
     if (!ui.chestToast) return;
     ui.chestToast.querySelector('.t1').textContent = title;
@@ -3183,39 +3234,35 @@ body.layout #layoutHint{display:block}
     toastTimer = 2.1;
   }
 
+  // 捡到箱子：按箱子自带的类型生效，效果只管本回合
   function openChest(c) {
     if (!c || c.open) return;
     c.open = true;
     c.openT = 0;
     sfxChest();
     chestSpark(new THREE.Vector3(c.x, c.y, c.z));
+    const kd = c.kind || CHEST_KINDS[0];
+    let desc = kd.desc;
 
-    const roll = Math.random();
-    let r;
-    if (roll < 0.36) r = CHEST_REWARDS[0];
-    else if (roll < 0.60) r = CHEST_REWARDS[1];
-    else if (roll < 0.80) r = CHEST_REWARDS[2];
-    else r = CHEST_REWARDS[3];
-
-    let desc = r.desc;
-    if (r.key === 'med') {
-      if (player.hp >= player.maxHp - 1) {
-        // 血满时改成补满弹匣，别白开一个箱子
-        gun.mag = curW().magMax;
-        cancelReload();
-        desc = '生命已满 · 弹匣已装满';
-      } else {
-        player.hp = Math.min(player.maxHp, player.hp + 40);
-      }
-    } else if (r.key === 'dmg') {
-      buffs.dmg = 20;
-    } else if (r.key === 'spd') {
-      buffs.spd = 20;
+    if (kd.key === 'mag') {
+      const dup = perks.mag;
+      perks.mag = true;
+      cancelReload();
+      gun.mag = magCap();                 // 容量翻倍，顺手装满
+      if (dup) desc = '弹匣已扩过 · 弹匣装满';
+    } else if (kd.key === 'armor') {
+      const dup = perks.armor;
+      perks.armor = true;
+      player.maxHp = BASE_MAXHP * 2;
+      player.hp = player.maxHp;           // 穿上就满血，血条也跟着变成 200
+      if (dup) desc = '防弹衣已穿 · 生命回满';
     } else {
-      buffs.armor = 20;
+      const dup = perks.spd;
+      perks.spd = true;
+      if (dup) desc = '疾行靴已穿 · 速度仍然 ×2';
     }
-    chestToast('宝箱', r.name, desc);
-    addFeed('宝箱 · ' + r.name, false);
+    chestToast('宝箱 · 本回合', kd.name, desc);
+    addFeed('宝箱 · ' + kd.name, false);
     updateBuffHud();
   }
 
@@ -3225,15 +3272,33 @@ body.layout #layoutHint{display:block}
     if (c) openChest(c);
   }
 
+  // 本回合结束：三种箱子增益全部收回
+  function clearPerks() {
+    if (!perks.mag && !perks.armor && !perks.spd) return;
+    perks.mag = false;
+    perks.armor = false;
+    perks.spd = false;
+    player.maxHp = BASE_MAXHP;
+    player.hp = Math.min(player.hp, BASE_MAXHP);
+    for (let i = 0; i < gun.slots.length; i++) {
+      gun.slots[i].mag = Math.min(gun.slots[i].mag, WEAPONS[i].magMax);
+    }
+    gun.mag = Math.min(gun.mag, magCap());
+    updateBuffHud();
+    addFeed('本回合宝箱增益已失效', false, true);
+  }
+
   function updateChests(dt) {
     let near = null, nearD = CHEST_NEAR;
     for (let i = chests.length - 1; i >= 0; i--) {
       const c = chests[i];
       c.t += dt;
-      // 光圈随呼吸缩放、光柱上下轻微波动
+      // 光圈随呼吸缩放、光柱上下轻微波动；贴近了就淡出，别让光柱糊住镜头
       const pulse = 1 + Math.sin(c.t * 2.2) * 0.09;
       c.ring.scale.setScalar(c.open ? 1 : pulse);
-      c.col.material.opacity = c.open ? 0.015 : 0.05 + Math.sin(c.t * 2.2) * 0.02;
+      const dd = Math.hypot(c.x - player.pos.x, c.z - player.pos.z);
+      const fade = Math.min(1, Math.max(0, (dd - 1.5) / 3.0));
+      c.col.material.opacity = c.open ? 0.015 : (0.05 + Math.sin(c.t * 2.2) * 0.02) * fade;
 
       if (c.open) {
         c.openT += dt;
@@ -3242,17 +3307,19 @@ body.layout #layoutHint{display:block}
         c.ring.material.opacity = Math.max(0, 0.55 - c.openT * 0.9);
         continue;      // 空箱留在原地，下一波开场才换新的
       }
-      // 箱子被玩家贴到就出提示
+      // 碰到就捡：走到跟前自动收走，不用按键
       const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z);
+      if (d < CHEST_PICK && state === 'playing') { openChest(c); continue; }
       if (d < nearD) { near = c; nearD = d; }
     }
 
+    // 已经改成碰到就捡，提示条只在「差一点没踩到」时给个指引
     const show = !!near;
     if (ui.chestPrompt && ui.chestPrompt.classList.contains('on') !== show) {
       ui.chestPrompt.classList.toggle('on', show);
     }
     if (show && ui.chestPrompt) {
-      const txt = TOUCH_ENABLED ? '<span>点这里 <b>开箱</b></span>' : '<span>按 <b>E</b> 开箱</span>';
+      const txt = '<span>走到箱子上就<b>捡起</b></span>';
       if (ui.chestPrompt.innerHTML !== txt) ui.chestPrompt.innerHTML = txt;
     }
 
@@ -3275,11 +3342,18 @@ body.layout #layoutHint{display:block}
     if (buffs.dmg > 0) items.push(['强化弹', buffs.dmg]);
     if (buffs.spd > 0) items.push(['疾行', buffs.spd]);
     if (buffs.armor > 0) items.push(['铁壁', buffs.armor]);
-    const sig = items.map(function (it) { return it[0] + Math.ceil(it[1]); }).join('|');
+    // 本回合箱子增益：不带倒计时，回合结束才失效
+    if (perks.mag) items.push(['弹匣×2', 0]);
+    if (perks.armor) items.push(['防弹衣×2', 0]);
+    if (perks.spd) items.push(['移速×2', 0]);
+    const sig = items.map(function (it) {
+      return it[1] > 0 ? it[0] + Math.ceil(it[1]) : it[0];
+    }).join('|');
     if (sig === buffCache) return;
     buffCache = sig;
     ui.buffBar.innerHTML = items.map(function (it) {
-      return '<div class="buff">' + it[0] + ' <b>' + Math.ceil(it[1]) + 's</b></div>';
+      if (it[1] > 0) return '<div class="buff">' + it[0] + ' <b>' + Math.ceil(it[1]) + 's</b></div>';
+      return '<div class="buff">' + it[0] + ' <b>本回合</b></div>';
     }).join('');
     ui.buffBar.classList.toggle('on', items.length > 0);
   }
@@ -3363,6 +3437,7 @@ body.layout #layoutHint{display:block}
   function endWave() {
     wave.state = 'intermission';
     wave.timer = C.wave.rest;
+    clearPerks();            // 本回合的箱子增益到此为止
     setBossMood(false);      // 尸王波结束，天光恢复正常
     const before = gun.reserve;
     if (!C.gun.infiniteReserve) gun.reserve = Math.min(C.gun.reserveMax, gun.reserve + C.gun.resupply);
@@ -4386,7 +4461,7 @@ body.layout #layoutHint{display:block}
     if (state !== 'playing') return;
     if (gun.reloading) return;
     const w = curW();
-    if (gun.mag >= w.magMax) return;      // 满弹匣不换
+    if (gun.mag >= magCap(w)) return;      // 满弹匣不换
     if (gun.reserve <= 0) return;         // 没备弹不换
     gun.reloading = true;
     gun.reloadEmpty = gun.mag === 0;      // 空仓换弹要拉栓，慢一点
@@ -4410,7 +4485,7 @@ body.layout #layoutHint{display:block}
   }
 
   function finishReload() {
-    const need = curW().magMax - gun.mag;
+    const need = magCap() - gun.mag;
     const take = Math.min(need, gun.reserve);
     gun.mag += take;
     gun.reserve -= take;
@@ -4729,6 +4804,7 @@ body.layout #layoutHint{display:block}
     if (keys['ShiftLeft'] || keys['ShiftRight'] || stick.full || pad.full) speed *= C.player.sprint;
     if (gun.aiming) speed *= C.player.aimMul;
     if (buffs.spd > 0) speed *= 1.35;                        // 宝箱：疾行剂
+    if (perks.spd) speed *= 2;                               // 宝箱：疾行靴（本回合移速 ×2）
     if (inWater(player.pos.x, player.pos.z)) speed *= 0.6;   // 涉水减速
 
     // 闪避：短促前扑，方向锁死，速度远高于跑步，期间带无敌帧
@@ -4793,6 +4869,20 @@ body.layout #layoutHint{display:block}
     player.bob += dt * moving * 2.1;
     const bobY = Math.sin(player.bob * 2) * 0.022 * Math.min(1, moving / 3);
     const bobX = Math.cos(player.bob) * 0.014 * Math.min(1, moving / 3);
+
+    // 脚步声：按走过的距离踩点，跑步跨度更大一点，速度加成下也不会糊成一片
+    if (player.onGround && moving > 0.7 && player.dashT <= 0) {
+      player.stepAcc += moving * dt;
+      const stride = 1.15 + moving * 0.16;
+      const running = moving > C.player.walk * 1.15;
+      if (player.stepAcc >= stride) {
+        player.stepAcc = 0;
+        if (inWater(player.pos.x, player.pos.z)) sfxSplashStep(running);
+        else sfxStep(running);
+      }
+    } else if (player.stepAcc !== 0) {
+      player.stepAcc = 0;
+    }
 
     player.shake = Math.max(0, player.shake - dt * 2.6);
     const shakeX = (Math.random() - 0.5) * player.shake * 0.05;
@@ -5311,6 +5401,8 @@ body.layout #layoutHint{display:block}
     ui.hpBar.className = hpPct < 35 ? 'low' : '';
     const hpShown = Math.ceil(player.hp);
     if (ui.hpNum.textContent !== String(hpShown)) ui.hpNum.textContent = String(hpShown);
+    const hpMaxShown = String(Math.round(player.maxHp));
+    if (ui.hpMaxNum && ui.hpMaxNum.textContent !== hpMaxShown) ui.hpMaxNum.textContent = hpMaxShown;
 
     // 尸王血条：场上有尸王就亮，血量百分比跟着掉
     let bossZ = null;
@@ -5386,6 +5478,11 @@ body.layout #layoutHint{display:block}
     player.kickT = 0; player.kickCd = 0;
     legView.visible = false;
     if (ui.btnDodge) ui.btnDodge.classList.remove('cool');
+    // 新一局：本回合箱子增益清空（生命上限先回 100，否则读档血条会卡在 200）
+    perks.mag = false; perks.armor = false; perks.spd = false;
+    player.maxHp = BASE_MAXHP;
+    player.stepAcc = 0;
+    buffs.dmg = 0; buffs.spd = 0; buffs.armor = 0;
     player.hp = player.maxHp;
     player.lastHurt = -99;
     player.bob = 0;
