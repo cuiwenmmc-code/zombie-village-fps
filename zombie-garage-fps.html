@@ -1267,6 +1267,13 @@ body.layout #layoutHint{display:block}
   function sfxScream() { beep(520, 0.5, 'sawtooth', 0.075, 140); beep(780, 0.42, 'triangle', 0.045, 210); }
   // 尸鸦叫：两下粗糙的短嗄声
   function sfxCrow() { beep(760, 0.1, 'sawtooth', 0.035, 300); setTimeout(function () { beep(620, 0.09, 'sawtooth', 0.03, 240); }, 130); }
+  // 尸王进场咆哮：低频胸腔轰鸣 + 撕裂的嘶吼，压得很低
+  function sfxBossRoar() {
+    beep(52, 1.35, 'sawtooth', 0.16, 30);
+    beep(78, 1.1, 'square', 0.09, 44);
+    setTimeout(function () { beep(120, 0.85, 'sawtooth', 0.1, 58); }, 220);
+    setTimeout(function () { beep(66, 1.0, 'triangle', 0.11, 38); }, 520);
+  }
   // 开箱：木锁弹开 + 三颗金色音符往上跳
   function sfxChest() {
     beep(180, 0.06, 'square', 0.06, 110);
@@ -2132,6 +2139,12 @@ body.layout #layoutHint{display:block}
     z.breakT = gap.blocked ? 0.5 : 0.28;
     z.group.lookAt(player.pos.x, z.group.position.y, player.pos.z);
     zombies.push(z);
+    // 尸王破墙进场：一声压低的咆哮 + 镜头一震
+    if (type === 'boss') {
+      sfxBossRoar();
+      player.shake = Math.max(player.shake, 1.1);
+      addFeed('尸王 · 破门而入', false);
+    }
   }
 
   // 尸鸦从天上直接进场：出现在玩家周围半空，不占栅栏、不破板
@@ -2215,6 +2228,8 @@ body.layout #layoutHint{display:block}
   function killZombie(z, headshot) {
     z.state = 'dying';
     z.dieT = 0;
+    // 阵亡这一下把受击白光清掉，否则尸体（尤其实尸王）会一直白着躺在地上
+    z.mats.forEach(function (m) { m.emissive.setHex(0x000000); });
     corpses.push(z);
     if (z.gap) {
       z.gap.planks.forEach(function (p) { p.rotation.z = 0; });
@@ -2242,6 +2257,23 @@ body.layout #layoutHint{display:block}
     if (Math.random() < 0.35) {
       spawnGib('leg', new THREE.Vector3(gp.x, gp.y + z.legLocalY, gp.z), z.skinColor, dx, dz, 0.9 * big);
     }
+  }
+
+  // 尸王倒下：回血 + 必掉一只宝箱（落在它倒下的位置附近）
+  function bossReward(z) {
+    const before = player.hp;
+    player.hp = Math.min(player.maxHp, player.hp + 35);
+    const healed = Math.round(player.hp - before);
+    const bx = z.group.position.x, bz = z.group.position.z;
+    let dropped = false;
+    if (!cellBlocked(bx, bz) && !inWater(bx, bz)) { makeChest(bx, bz); dropped = true; }
+    else {
+      const spot = pickChestSpot();
+      if (spot) { makeChest(spot.x, spot.z); dropped = true; }
+    }
+    addFeed('尸王 倒下 · 回血 +' + healed + (dropped ? ' · 掉落宝箱' : ''), true);
+    sfxChest();
+    player.shake = Math.max(player.shake, 0.8);
   }
 
   function removeZombie(z) {
@@ -3690,6 +3722,7 @@ body.layout #layoutHint{display:block}
       wave.killed += 1;
       addFeed((z.def ? z.def.name : '僵尸') + (headshot ? ' · 爆头' : ' · 击杀'), headshot);
       sfxKill();
+      if (z.def && z.def.boss) bossReward(z);
       const idx = zombies.indexOf(z);
       if (idx >= 0) zombies.splice(idx, 1);
     }
