@@ -294,16 +294,19 @@ html,body{background:#e7efe6;color:#4a3b32;
 .panel ul li.dim{opacity:.42}
 .panel ul li.dim span{color:#9a8a76}
 
-/* ================= 选关（临时功能） ================= */
-.levelRow{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:300px}
-.levelRow button{width:32px;height:29px;padding:0;border-radius:9px;cursor:pointer;
-  border:1px solid rgba(124,98,70,.38);background:rgba(255,255,255,.72);
-  color:#4a3b32;font-family:inherit;font-size:12px;font-weight:700;
-  -webkit-tap-highlight-color:transparent;transition:background .15s ease,color .15s ease}
-.levelRow button.bossLv{border-color:rgba(160,60,40,.52);color:#a8402c}
-.levelRow button.on{background:linear-gradient(180deg,#84b167,#5f8f47);border-color:#4e7a3a;color:#fbfff2}
-.levelRow button.on.bossLv{background:linear-gradient(180deg,#c1573c,#96402c);border-color:#8d3a26;color:#fff3ea}
-.levelRow button:active{transform:scale(.96)}
+/* ================= 关卡（无限，直接输入关数） ================= */
+.levelInput{display:flex;align-items:center;gap:6px;flex:none}
+.levelInput span{font-size:11px;font-weight:700;letter-spacing:.08em;color:#8c7d6b}
+.levelInput input{width:78px;height:32px;padding:0 6px;border-radius:9px;text-align:center;
+  border:1px solid rgba(124,98,70,.38);background:rgba(255,255,255,.76);color:#4a3b32;
+  font-family:inherit;font-size:13.5px;font-weight:700;outline:none;
+  -webkit-appearance:none;appearance:none;-moz-appearance:textfield;
+  -webkit-tap-highlight-color:transparent;transition:border-color .15s ease,box-shadow .15s ease}
+.levelInput input::-webkit-outer-spin-button,
+.levelInput input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.levelInput input:focus{border-color:#5f8f47;box-shadow:0 0 0 2px rgba(95,143,71,.20)}
+.levelInput input.bossLv{border-color:rgba(160,60,40,.52);color:#a8402c}
+@media (max-height:640px){.levelInput input{width:64px;height:28px;font-size:12.5px}}
 #saveNote{margin:10px 0 0}
 
 /* ================= 强制横屏：竖着拿手机时把画面整体转 90° ================= */
@@ -467,10 +470,15 @@ body.layout #layoutHint{display:block}
     <div class="menuOpts levelBox">
       <div class="menuOpt" id="levelOpt">
         <div>
-          <div class="optT">选关</div>
+          <div class="optT">关卡</div>
           <div class="optS" id="levelNote">从头开始</div>
         </div>
-        <div class="levelRow" id="levelRow"></div>
+        <div class="levelInput" id="levelWrap">
+          <span>第</span>
+          <input id="levelInput" type="number" min="1" max="9999" step="1" value="1"
+                 inputmode="numeric" autocomplete="off" aria-label="关卡数">
+          <span>关</span>
+        </div>
       </div>
     </div>
     <div class="foot" id="startFoot">键盘鼠标 / 手柄都能玩，建议在电脑端全屏体验</div>
@@ -1912,6 +1920,12 @@ body.layout #layoutHint{display:block}
     return new THREE.Color().setHSL(hsl.h, Math.max(0.03, hsl.s * 0.88), Math.min(0.95, hsl.l + 0.1));
   }
 
+  /* ============ 关卡强度曲线：关卡无限，怪的数值逐关往上叠（都带封顶） ============ */
+  const lvl = { n: 1 };                                   // 当前关卡数（startWave 时同步）
+  function lvlHpK(n) { return Math.min(8, Math.pow(1.085, Math.max(1, n) - 1)); }
+  function lvlSpdK(n) { return Math.min(1.75, Math.pow(1.025, Math.max(1, n) - 1)); }
+  function lvlDmgK(n) { return Math.min(2.6, Math.pow(1.03, Math.max(1, n) - 1)); }
+
   function makeZombie(type) {
     const T = ZTYPES[type] || ZTYPES.walker;
     const group = new THREE.Group();
@@ -2292,13 +2306,20 @@ body.layout #layoutHint{display:block}
     group.scale.setScalar(T.scale);
     scene.add(group);
 
-    const speed = T.speed * (0.94 + Math.random() * 0.12);
+    // 关卡递增：越往后的关，僵尸越硬、越快、越疼（尸王走自己那套现身成长）
+    const isBossZ = (type === 'boss');
+    const hpK = isBossZ ? 1 : lvlHpK(lvl.n);
+    const spdK = isBossZ ? 1 : lvlSpdK(lvl.n);
+    const dmgK = isBossZ ? 1 : lvlDmgK(lvl.n);
+    const hpVal = Math.round(T.hp * hpK);
+    const speed = T.speed * (0.94 + Math.random() * 0.12) * spdK;
     const z = {
       group: group,
       type: type, def: T,
+      lvl: lvl.n,
       pos: new THREE.Vector3(0, 0, 0),
-      hp: T.hp, hpMax: T.hp, speed: speed,
-      dmg: T.dmg, hitRange: T.hitRange + (T.scale - 1) * 0.35, atkCdMax: T.atkCd,
+      hp: hpVal, hpMax: hpVal, speed: speed,
+      dmg: Math.round(T.dmg * dmgK), hitRange: T.hitRange + (T.scale - 1) * 0.35, atkCdMax: T.atkCd,
       headY: T.headY * T.scale,
       headLocalY: headLocalY * T.scale, armLocalY: armLocalY * T.scale, legLocalY: legLocalY * T.scale,
       buffT: 0, screamCd: 2 + Math.random() * 4,
@@ -2458,16 +2479,18 @@ body.layout #layoutHint{display:block}
     spawnPuff(gx - 0.45, gy, gz + 0.35, bulk * 0.8);
     spawnSoil(gx, gy, gz, 10 + Math.round(bulk * 5), bulk);
     if (type === 'boss') {
-      // 尸王成长：第几次现身就乘几次，血量 +20%／次、移速 +10%／次
+      // 尸王成长：第几次现身就乘几次，血量 +20%／次、移速 +10%／次（都封顶，免得无限关卡算成天文数字）
       bossCount += 1;
       const k = bossCount - 1;
-      z.hpMax = Math.round(ZTYPES.boss.hp * Math.pow(BOSS_HP_STEP, k));
+      const hpMul = Math.min(12, Math.pow(BOSS_HP_STEP, k));
+      const spdMul = Math.min(3, Math.pow(BOSS_SPD_STEP, k));
+      z.hpMax = Math.round(ZTYPES.boss.hp * hpMul);
       z.hp = z.hpMax;
-      z.speed = ZTYPES.boss.speed * Math.pow(BOSS_SPD_STEP, k);
+      z.speed = ZTYPES.boss.speed * spdMul;
       sfxBossRoar();
       player.shake = Math.max(player.shake, 1.1);
-      addFeed('尸王 · 第 ' + bossCount + ' 次现身 · 血 ×' + Math.pow(BOSS_HP_STEP, k).toFixed(2) +
-        ' · 速 ×' + Math.pow(BOSS_SPD_STEP, k).toFixed(2), false, true);
+      addFeed('尸王 · 第 ' + bossCount + ' 次现身 · 血 ×' + hpMul.toFixed(2) +
+        ' · 速 ×' + spdMul.toFixed(2), false, true);
     }
   }
 
@@ -3277,7 +3300,7 @@ body.layout #layoutHint{display:block}
   }
 
   function buildQueue(n) {
-    const total = C.wave.base + C.wave.step * (n - 1);
+    const total = Math.min(120, C.wave.base + C.wave.step * (n - 1));    // 一关最多 120 只，再往上加的是数值不是人头
     const list = [];
     // 特殊尸种按波次解锁，越往后混得越多
     const runners = n >= 2 ? Math.min(4, 1 + Math.floor((n - 2) / 2)) : 0;
@@ -3313,6 +3336,7 @@ body.layout #layoutHint{display:block}
 
   function startWave() {
     wave.index += 1;
+    lvl.n = wave.index;            // 本关的强度档位（无限关卡，数值逐关往上叠）
     wave.queue = buildQueue(wave.index);
     wave.total = wave.queue.length;
     wave.spawned = 0;
@@ -3328,7 +3352,8 @@ body.layout #layoutHint{display:block}
     } else {
       const extra = Object.keys(cnt).filter(function (t) { return t !== 'walker'; })
         .map(function (t) { return ZTYPES[t].name + '×' + cnt[t]; }).join(' · ');
-      sub = '僵尸数量 ' + wave.total + (extra ? ' · ' + extra : '');
+      sub = '僵尸数量 ' + wave.total + (extra ? ' · ' + extra : '') +
+        ' · 强度 ×' + lvlHpK(wave.index).toFixed(2);
     }
     showBanner('ROUND', String(wave.index), sub);
     setBossMood(bossOnly);      // 尸王波：天压暗、地面起尘雾
@@ -3563,51 +3588,64 @@ body.layout #layoutHint{display:block}
   }
   syncLandToggle();
 
-  /* ================= 选关（临时功能） ================= */
-  const LEVEL_MAX = 15;
+  /* ================= 关卡（无限关卡，直接输入关数） ================= */
+  const LEVEL_MAX = 9999;      // 只做输入上限，关卡本身不封顶
   let startWaveNo = 1;
-  const levelRow = document.getElementById('levelRow');
+  const levelInput = document.getElementById('levelInput');
+  const levelWrap = document.getElementById('levelWrap');
   const levelNote = document.getElementById('levelNote');
 
+  function normLevel(v) {
+    let n = Math.floor(Number(v));
+    if (!isFinite(n) || n < 1) n = 1;
+    if (n > LEVEL_MAX) n = LEVEL_MAX;
+    return n;
+  }
+
   function syncLevelRow() {
-    if (levelRow) {
-      for (let i = 0; i < levelRow.children.length; i++) {
-        const b = levelRow.children[i];
-        b.classList.toggle('on', Number(b.dataset.wave) === startWaveNo);
-      }
+    if (levelInput) {
+      if (levelInput.value !== String(startWaveNo)) levelInput.value = String(startWaveNo);
+      levelInput.classList.toggle('bossLv', startWaveNo % 3 === 0);
     }
     if (levelNote) {
       const bossy = startWaveNo % 3 === 0;
       levelNote.textContent = startWaveNo <= 1 ? '从头开始'
-        : ('第 ' + startWaveNo + ' 波' + (bossy ? ' · 尸王' : ''));
+        : ('第 ' + startWaveNo + ' 关' + (bossy ? ' · 尸王' : ''));
     }
     const cta = document.querySelector('#startOverlay .ctaRow .cta');
     if (cta && !cta.classList.contains('ghost')) {
-      cta.textContent = startWaveNo <= 1 ? '点击开始游戏' : ('从第 ' + startWaveNo + ' 波开始');
+      cta.textContent = startWaveNo <= 1 ? '点击开始游戏' : ('从第 ' + startWaveNo + ' 关开始');
     }
   }
 
-  (function buildLevelRow() {
-    if (!levelRow) return;
-    for (let n = 1; n <= LEVEL_MAX; n++) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.wave = String(n);
-      b.textContent = String(n);
-      if (n % 3 === 0) b.className = 'bossLv';       // 尸王波标红
-      b.title = '第 ' + n + ' 波' + (n % 3 === 0 ? '（尸王波）' : '');
-      levelRow.appendChild(b);
-    }
-    levelRow.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      const b = e.target.closest('button');
-      if (!b) return;
-      startWaveNo = Number(b.dataset.wave) || 1;
+  (function bindLevelInput() {
+    if (!levelWrap) return;
+    // 输入框自己吃事件，别让点它触发「点击开始游戏」
+    levelWrap.addEventListener('click', function (e) { e.stopPropagation(); });
+    levelWrap.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    levelWrap.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+    if (!levelInput) return;
+    levelInput.addEventListener('input', function () {
+      const raw = levelInput.value.trim();
+      if (raw === '') return;                 // 清空重输的中间态，先不动
+      startWaveNo = normLevel(raw);
       syncLevelRow();
     });
-    levelRow.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    levelRow.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+    levelInput.addEventListener('change', function () {
+      startWaveNo = normLevel(levelInput.value);
+      syncLevelRow();
+    });
+    levelInput.addEventListener('blur', function () {
+      startWaveNo = normLevel(levelInput.value);
+      syncLevelRow();
+    });
+    levelInput.addEventListener('keydown', function (e) {
+      e.stopPropagation();                    // 回车、空格不要漏给游戏
+      if (e.key === 'Enter') {
+        levelInput.blur();
+      }
+    });
+    levelInput.addEventListener('wheel', function (e) { e.stopPropagation(); }, { passive: true });
   })();
   syncLevelRow();
 
@@ -5202,10 +5240,13 @@ body.layout #layoutHint{display:block}
       const remain = wave.total - wave.killed;
       wave.slow = remain <= 2;
 
-      if (wave.spawned < wave.total && zombies.length < C.wave.maxAlive) {
+      // 关卡越高，同屏能站的人越多、出土间隔越短
+      const aliveCap = Math.min(42, C.wave.maxAlive + Math.floor((wave.index - 1) / 2));
+      const gapTime = Math.max(0.28, C.wave.interval - (wave.index - 1) * 0.03);
+      if (wave.spawned < wave.total && zombies.length < aliveCap) {
         wave.spawnTimer -= dt;
         if (wave.spawnTimer <= 0) {
-          wave.spawnTimer = C.wave.interval;
+          wave.spawnTimer = gapTime;
           spawnNext();
         }
       }
@@ -5384,6 +5425,7 @@ body.layout #layoutHint{display:block}
     killsTotal = 0;
     headTotal = 0;
     bossCount = 0;
+    lvl.n = 1;
 
     mouseDown = false;
     keys = Object.create(null);
