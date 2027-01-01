@@ -1358,6 +1358,15 @@ body.layout #layoutHint{display:block}
     g.rotateX(Math.PI / 2);
     return vInk(new THREE.Mesh(g, mat), 1.16);
   }
+  // 两点之间拉一根小臂：a 端半径 rA、b 端半径 rB，省得一个个调欧拉角
+  function vArmBetween(a, b, rA, rB, mat) {
+    const len = a.distanceTo(b);
+    const g = new THREE.CylinderGeometry(rB, rA, len, 12);
+    const m = vInk(new THREE.Mesh(g, mat), 1.16);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    return m;
+  }
 
   const slideMesh = vInk(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.3), matSlide), 1.06);
   slideMesh.position.set(0, 0.012, -0.12);
@@ -1398,11 +1407,33 @@ body.layout #layoutHint{display:block}
   cuffMesh.position.set(0.019, -0.158, 0.101);
   cuffMesh.rotation.set(0.65, -0.06, 0);
 
+  // 副手：从左边兜上来包住握把，右手在上、左手在下，两只手叠成一个双手握
+  const handL = vHand(0.044, 0.05, 0.052, matSkin);
+  handL.position.set(-0.03, -0.106, 0.046);
+  handL.rotation.set(0.32, 0.16, 0.2);
+  const thumbL = vHand(0.018, 0.021, 0.032, matSkin);
+  thumbL.position.set(-0.03, -0.06, 0.012);
+  thumbL.rotation.set(0.2, 0, -0.5);
+  const fingerL1 = vHand(0.015, 0.013, 0.026, matSkin);
+  fingerL1.position.set(-0.014, -0.086, -0.016);
+  fingerL1.rotation.set(0.52, 0, -0.18);
+  const fingerL2 = vHand(0.015, 0.013, 0.026, matSkin);
+  fingerL2.position.set(-0.014, -0.112, -0.018);
+  fingerL2.rotation.set(0.56, 0, -0.18);
+  const forearmL = vArmBetween(
+    new THREE.Vector3(-0.046, -0.142, 0.07),
+    new THREE.Vector3(-0.13, -0.92, 0.0),
+    0.026, 0.06, matSleeve);
+  const cuffL = vHand(0.036, 0.036, 0.026, matSleeve);
+  cuffL.position.set(-0.05, -0.152, 0.078);
+  cuffL.rotation.set(0.75, 0.2, 0.2);
+
   const muzzle = new THREE.PointLight(0xffe2a0, 0, 12, 2);
   muzzle.position.set(0, 0.015, -0.3);
 
   gunGroupPistol.add(slideMesh, sightF, sightR, frameMesh, guardFront, guardBottom,
-    gripMesh, pMag, handMesh, thumbMesh, finger1, finger2, cuffMesh, forearm, muzzle);
+    gripMesh, pMag, handMesh, thumbMesh, finger1, finger2, cuffMesh, forearm,
+    handL, thumbL, fingerL1, fingerL2, cuffL, forearmL, muzzle);
   gunGroupPistol.scale.setScalar(0.76);
   const GUN_HIP = new THREE.Vector3(0.17, -0.152, -0.48);
   const GUN_AIM = new THREE.Vector3(0.0, -0.046, -0.4);
@@ -1445,6 +1476,20 @@ body.layout #layoutHint{display:block}
   const rHandL = vHand(0.033, 0.038, 0.057, matSkin);
   rHandL.position.set(-0.006, -0.05, -0.32);
   rHandL.rotation.set(0.2, 0, 0.1);
+  // 副手拇指扣在护木内侧，小臂从左下兜到护木
+  const rThumbL = vHand(0.016, 0.018, 0.03, matSkin);
+  rThumbL.position.set(0.02, -0.056, -0.295);
+  rThumbL.rotation.set(0.12, 0, 0.55);
+  const rFingL = vHand(0.012, 0.014, 0.028, matSkin);
+  rFingL.position.set(-0.004, -0.076, -0.30);
+  rFingL.rotation.set(-0.3, 0, 0.05);
+  const rForearmL = vArmBetween(
+    new THREE.Vector3(-0.024, -0.072, -0.295),
+    new THREE.Vector3(-0.21, -0.98, -0.22),
+    0.025, 0.062, matSleeve);
+  const rCuffL = vHand(0.033, 0.033, 0.025, matSleeve);
+  rCuffL.position.set(-0.034, -0.094, -0.266);
+  rCuffL.rotation.set(0.85, -0.2, -0.22);
   const rForearm = vArm(0.028, 0.034, 0.24, matSleeve);
   rForearm.position.set(0.03, -0.16, 0.2);
   rForearm.rotation.set(0.92, -0.1, 0);
@@ -1455,7 +1500,7 @@ body.layout #layoutHint{display:block}
   muzzleR.position.set(0, 0.014, -0.72);
 
   gunGroupRifle.add(rBody, rGuard, rBarrel, rRail, rSightF, rSightR, rMag, rGrip, rStock,
-    rHandR, rFingA, rFingB, rHandL, rCuff, rForearm, muzzleR);
+    rHandR, rFingA, rFingB, rHandL, rThumbL, rFingL, rCuffL, rForearmL, rCuff, rForearm, muzzleR);
   gunGroupRifle.scale.setScalar(0.74);
   gunGroupRifle.rotation.set(0, -0.02, 0);
   gunGroupRifle.visible = false;
@@ -1492,6 +1537,23 @@ body.layout #layoutHint{display:block}
   const sHandL = vHand(0.035, 0.037, 0.062, matSkin);
   sHandL.position.set(-0.004, -0.045, -0.36);
   sHandL.rotation.set(0.16, 0, 0.08);
+  // 副手拇指与食指扣在泵护木上，小臂从下行兜上来
+  const sThumbL = vHand(0.017, 0.019, 0.032, matSkin);
+  sThumbL.position.set(0.022, -0.05, -0.335);
+  sThumbL.rotation.set(0.1, 0, 0.55);
+  const sFingL = vHand(0.013, 0.015, 0.03, matSkin);
+  sFingL.position.set(-0.002, -0.072, -0.34);
+  sFingL.rotation.set(-0.28, 0, 0.05);
+  // 副手的手掌跟着泵护木一起抽拉，所以打包成一个组
+  const sPumpHand = new THREE.Group();
+  sPumpHand.add(sHandL, sThumbL, sFingL);
+  const sForearmL = vArmBetween(
+    new THREE.Vector3(-0.022, -0.068, -0.335),
+    new THREE.Vector3(-0.22, -1.0, -0.24),
+    0.026, 0.063, matSleeve);
+  const sCuffL = vHand(0.034, 0.034, 0.026, matSleeve);
+  sCuffL.position.set(-0.036, -0.09, -0.306);
+  sCuffL.rotation.set(0.85, -0.2, -0.22);
   const sForearm = vArm(0.028, 0.033, 0.24, matSleeve);
   sForearm.position.set(0.035, -0.16, 0.2);
   sForearm.rotation.set(0.95, -0.1, 0);
@@ -1502,7 +1564,7 @@ body.layout #layoutHint{display:block}
   muzzleS.position.set(0, 0.038, -0.86);
 
   gunGroupShotgun.add(sRecv, sBarrel, sTube, sPump, sStock, sGrip, sBead,
-    sHandR, sFingA, sFingB, sHandL, sCuff, sForearm, muzzleS);
+    sHandR, sFingA, sFingB, sPumpHand, sCuffL, sForearmL, sCuff, sForearm, muzzleS);
   gunGroupShotgun.scale.setScalar(0.68);
   gunGroupShotgun.rotation.set(0, 0.1, 0);
   gunGroupShotgun.visible = false;
@@ -3834,6 +3896,7 @@ body.layout #layoutHint{display:block}
     if (!gun.reloading) {
       if (gun.pump > 0) gun.pump = Math.max(0, gun.pump - dt * 1.6);
       sPump.position.z = -0.38 + (gun.pump > 0 ? Math.sin(Math.min(1, (1.1 - gun.pump) / 1.1) * Math.PI) * 0.09 : 0);
+      sPumpHand.position.z = sPump.position.z + 0.38;   // 副手跟着泵护木走
     }
 
     // 腰射位置随屏幕比例自适应，保证在超宽屏上仍靠右下
@@ -3845,6 +3908,28 @@ body.layout #layoutHint{display:block}
     gunCur.position.y += Math.sin(gun.kick * Math.PI) * 0.012;
     gunCur.rotation.x = -gun.kick * 0.26;
     gunCur.rotation.z = gun.aiming ? 0 : 0.02;
+
+    // 举枪时小臂和副手都会横在准星前面：瞄准状态下只留握把那只手
+    const armShow = !gun.aiming;
+    forearmL.visible = armShow;
+    forearm.visible = armShow;
+    cuffL.visible = armShow;
+    rForearmL.visible = armShow;
+    rForearm.visible = armShow;
+    sForearmL.visible = armShow;
+    sForearm.visible = armShow;
+    handL.visible = armShow;
+    thumbL.visible = armShow;
+    fingerL1.visible = armShow;
+    fingerL2.visible = armShow;
+    rHandL.visible = armShow;
+    rThumbL.visible = armShow;
+    rFingL.visible = armShow;
+    rCuffL.visible = armShow;
+    sPumpHand.visible = armShow;
+    sCuffL.visible = armShow;
+    rCuff.visible = armShow;
+    sCuff.visible = armShow;
 
     // 换弹动作：枪下沉内翻 → 卸匣 → 新匣推上 → 拉栓回位
     if (gun.reloading) {
@@ -3870,6 +3955,8 @@ body.layout #layoutHint{display:block}
         // 霰弹枪没有可拆弹匣：换成泵护木来回抽拉三次，边抽边压弹
         sPump.position.z = -0.38 + Math.abs(Math.sin(p * Math.PI * 3)) * 0.085;
         sPump.rotation.x = Math.sin(p * Math.PI * 6) * 0.05;
+        sPumpHand.position.z = sPump.position.z + 0.38;
+        sPumpHand.rotation.x = sPump.rotation.x;
       } else {
         const travel = 0.17;
         const off = p < 0.46 ? -travel * out : -travel * (1 - back);
@@ -3888,6 +3975,8 @@ body.layout #layoutHint{display:block}
       } else if (gun.idx === 2) {
         sPump.position.z = -0.38;
         sPump.rotation.x = 0;
+        sPumpHand.position.z = 0;
+        sPumpHand.rotation.x = 0;
       } else {
         pMag.position.set(0, -0.175, 0.035);
         pMag.rotation.x = 0.28;
