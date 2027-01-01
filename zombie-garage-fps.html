@@ -455,17 +455,27 @@ body.layout #layoutHint{display:block}
     <div class="ctaRow">
       <div class="cta">点击开始游戏</div>
       <div class="cta ghost" id="btnLoadSave" style="display:none">读取存档</div>
+      <div class="cta ghost" id="btnHelpMenu">操作说明</div>
       <div class="cta ghost" id="btnLayoutStart" style="display:none">调整按键位置</div>
     </div>
     <div class="menuOpts levelBox">
       <div class="menuOpt" id="levelOpt">
         <div>
-          <div class="optT">选关 · 临时</div>
-          <div class="optS" id="levelNote">从第 1 波开始</div>
+          <div class="optT">选关</div>
+          <div class="optS" id="levelNote">从头开始</div>
         </div>
         <div class="levelRow" id="levelRow"></div>
       </div>
     </div>
+    <div class="foot" id="startFoot">键盘鼠标 / 手柄都能玩，建议在电脑端全屏体验</div>
+  </div>
+</div>
+
+<!-- ===== 操作说明层 ===== -->
+<div class="overlay hidden" id="helpOverlay">
+  <div class="panel">
+    <div class="kicker">CONTROLS · TIPS</div>
+    <h1>操作<span>说明</span></h1>
     <ul>
       <li id="liMove"><span>移动</span>W A S D ／ 冲刺 Shift ／ 跳跃 空格</li>
       <li id="liJump"><span>跳跃 · 闪避</span>空格起跳 ／ C 闪避翻滚（0.32 秒无敌帧）</li>
@@ -480,7 +490,8 @@ body.layout #layoutHint{display:block}
       <li id="liPad"><span>手柄</span>插上手柄按任意键即识别（Xbox / PS 标准布局通用）</li>
       <li id="startHint"><span>提示</span>借木屋和矮墙卡位，涉水会变慢</li>
     </ul>
-    <div class="foot" id="startFoot">键盘鼠标 / 手柄都能玩，建议在电脑端全屏体验</div>
+    <div class="cta" id="btnHelpBack">返回</div>
+    <div class="foot">点任意处或按 Esc 关闭</div>
   </div>
 </div>
 
@@ -3333,6 +3344,7 @@ body.layout #layoutHint{display:block}
 
   document.addEventListener('keydown', function (e) {
     keys[e.code] = true;
+    if (e.code === 'Escape' && helpOverlay && !helpOverlay.classList.contains('hidden')) { closeHelp(); return; }
     if (e.code === 'KeyR' && state === 'playing') startReload();
     if (e.code === 'KeyR' && state === 'dead') restart();
     if (state === 'playing') {
@@ -3650,6 +3662,37 @@ body.layout #layoutHint{display:block}
     btnLoadSave.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
   }
   refreshSaveButtons();
+
+  /* ================= 操作说明（从开始菜单单独弹出） ================= */
+  const helpOverlay = document.getElementById('helpOverlay');
+  const btnHelpMenu = document.getElementById('btnHelpMenu');
+  const btnHelpBack = document.getElementById('btnHelpBack');
+
+  function openHelp(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (!helpOverlay) return;
+    helpOverlay.classList.remove('hidden');
+    helpOverlay.scrollTop = 0;
+    const pn = helpOverlay.querySelector('.panel');
+    if (pn) pn.scrollTop = 0;
+  }
+
+  function closeHelp(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (helpOverlay) helpOverlay.classList.add('hidden');
+  }
+
+  // 开始遮罩是“点哪都开始游戏”，按钮必须自己吃掉点击
+  if (btnHelpMenu) {
+    btnHelpMenu.addEventListener('click', openHelp);
+    btnHelpMenu.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    btnHelpMenu.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+  }
+  if (helpOverlay) helpOverlay.addEventListener('click', closeHelp);
+  if (btnHelpBack) {
+    btnHelpBack.addEventListener('click', closeHelp);
+    btnHelpBack.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  }
 
   // 鼠标锁丢失后，点击画面即可重新锁定
   canvas.addEventListener('click', function () {
