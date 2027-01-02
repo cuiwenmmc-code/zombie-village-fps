@@ -76,6 +76,31 @@ python -m http.server 8080
 
 线上也传了一份到 Cloudflare Pages（`huangcun-fps.pages.dev`，目录内 `index.html` 即游戏本体）：改完文件后把 `zombie-garage-fps.html` 复制成某个目录下的 `index.html`，执行 `npx wrangler pages deploy <目录> --project-name=huangcun-fps --branch=main` 即可更新。
 
+## iOS 离线 App（ipa）
+
+`ios/` 是一个极薄的 UIKit + WKWebView 壳：把 `zombie-garage-fps.html` 当作本地 `index.html` 打进 App 包，用 `loadFileURL` 加载，**全程离线、不请求任何网络**。
+
+- 竖屏锁死为横屏，隐藏状态栏与底部小白条，WebView 关掉滚动与回弹，页面不会被拖着上下滑
+- `AVAudioSession` 设为 `.playback`，所以静音拨片拨到静音时游戏音效照样出（脚步、低吼、枪声都是 WebAudio 实时合成）
+- 没有图标资源以外的第三方依赖，包体就是 HTML 那 800 多 KB
+
+本机是 Windows，编不了 iOS，所以走 GitHub Actions 的 macOS runner 出**未签名 ipa**：
+
+```bash
+# 工程文件由 XcodeGen 生成，xcodeproj 不入库
+cd ios && xcodegen generate
+# 不签名编译
+xcodebuild -project ZombieVillage.xcodeproj -scheme ZombieVillage \
+  -configuration Release -sdk iphoneos -derivedDataPath build \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+# Payload/*.app 压成 ipa
+mkdir -p out/Payload && cp -R ios/build/Build/Products/Release-iphoneos/ZombieVillage.app out/Payload/ && (cd out && zip -qry ZombieVillage-unsigned.ipa Payload)
+```
+
+把 `zombie-garage-fps.html`、`ios/`、或流水线本身推到 main，`.github/workflows/build-ipa.yml` 就会在 macos-15 上自动构建，产物既上传为 Actions artifact，也会回传到仓库 `ipa/ZombieVillage-unsigned.ipa`（仓库里这一份可以直接下载，不用登录）。
+
+**安装方式**：ipa 未签名，不能直接装。用 Windows 上的 Sideloadly（或 AltStore）填自己的 Apple ID 重签后装进手机；免费开发者 ID 签的 App 7 天过期，到期重新签一次即可。装完第一次打开前，iOS 设置 → 通用 → VPN与设备管理 里信任证书；iOS 16 及以上还要在 隐私与安全性 → 开发者模式 打开开关并重启一次。
+
 ## 目录
 
 ```
