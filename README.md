@@ -6,6 +6,17 @@
 - 视角：第一人称，鼠标锁定视角（桌面）/ 屏幕滑屏（手机）
 - 引擎：three.js r128（内嵌在 HTML 内，无需联网加载依赖）
 
+## 直接下载
+
+| 平台 | 文件 | 说明 |
+| --- | --- | --- |
+| Windows | [`pc/ZombieVillage.exe`](pc/ZombieVillage.exe) | 单文件 exe，双击即玩，约 1.9 MB，需要系统有 WebView2 运行时 |
+| Android | [`android/ZombieVillage.apk`](android/ZombieVillage.apk) | 已签名，minSdk 24，零权限、纯离线，约 620 KB |
+| iOS | [`ipa/ZombieVillage-unsigned.ipa`](ipa/ZombieVillage-unsigned.ipa) | 未签名，需 Sideloadly 用自己的 Apple ID 重签后安装 |
+| 任意平台 | [`zombie-garage-fps.html`](zombie-garage-fps.html) | 网页本体，浏览器直接打开，也可自行部署 |
+
+三个原生包都是壳：把同一个 HTML 打进包里离线加载，所以玩法、画风、存档逻辑完全一致，改游戏只需改那一个 HTML。
+
 ## 玩法速览
 
 | 系统 | 说明 |
@@ -165,6 +176,9 @@ README.md
 
 | 文件 | 内容 |
 | --- | --- |
+| `PC版_运行截图.png` | Windows exe 启动后的游戏窗口 |
+| `安卓桌面图标.png` | 安卓自适应图标在圆形遮罩启动器下的效果 |
+| `游戏图标.png` | 图标主图（吉卜力风僵尸大头） |
 | `荒村村庄画面.png` | 村庄全景与整体画风 |
 | `荒村地形起伏.png` | 起伏地面与溪谷 |
 | `溪谷木桥.png` | 溪流上的木桥 |
