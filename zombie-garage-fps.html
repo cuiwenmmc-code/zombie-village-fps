@@ -294,19 +294,6 @@ html,body{background:#e7efe6;color:#4a3b32;
 .panel ul li.dim{opacity:.42}
 .panel ul li.dim span{color:#9a8a76}
 
-/* ================= 关卡（无限，直接输入关数） ================= */
-.levelInput{display:flex;align-items:center;gap:6px;flex:none}
-.levelInput span{font-size:11px;font-weight:700;letter-spacing:.08em;color:#8c7d6b}
-.levelInput input{width:78px;height:32px;padding:0 6px;border-radius:9px;text-align:center;
-  border:1px solid rgba(124,98,70,.38);background:rgba(255,255,255,.76);color:#4a3b32;
-  font-family:inherit;font-size:13.5px;font-weight:700;outline:none;
-  -webkit-appearance:none;appearance:none;-moz-appearance:textfield;
-  -webkit-tap-highlight-color:transparent;transition:border-color .15s ease,box-shadow .15s ease}
-.levelInput input::-webkit-outer-spin-button,
-.levelInput input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.levelInput input:focus{border-color:#5f8f47;box-shadow:0 0 0 2px rgba(95,143,71,.20)}
-.levelInput input.bossLv{border-color:rgba(160,60,40,.52);color:#a8402c}
-@media (max-height:640px){.levelInput input{width:64px;height:28px;font-size:12.5px}}
 #saveNote{margin:10px 0 0}
 
 /* ================= 强制横屏：竖着拿手机时把画面整体转 90° ================= */
@@ -466,20 +453,6 @@ body.layout #layoutHint{display:block}
       <div class="cta ghost" id="btnLoadSave" style="display:none">读取存档</div>
       <div class="cta ghost" id="btnHelpMenu">操作说明</div>
       <div class="cta ghost" id="btnLayoutStart" style="display:none">调整按键位置</div>
-    </div>
-    <div class="menuOpts levelBox">
-      <div class="menuOpt" id="levelOpt">
-        <div>
-          <div class="optT">关卡</div>
-          <div class="optS" id="levelNote">从头开始</div>
-        </div>
-        <div class="levelInput" id="levelWrap">
-          <span>第</span>
-          <input id="levelInput" type="number" min="1" max="9999" step="1" value="1"
-                 inputmode="numeric" autocomplete="off" aria-label="关卡数">
-          <span>关</span>
-        </div>
-      </div>
     </div>
     <div class="foot" id="startFoot">键盘鼠标 / 手柄都能玩，建议在电脑端全屏体验</div>
   </div>
@@ -1498,6 +1471,58 @@ body.layout #layoutHint{display:block}
   function sfxSplashStep(run) {
     stepNoise(run ? 0.15 : 0.13, run ? 0.05 : 0.036, 1900, 0.7);
     stepNoise(0.09, 0.03, 520, 1.4);
+  }
+  // 僵尸低吼：喉咙深处的粗振动 + 一层气声，越近越响，尸王吼得更低更长
+  function sfxGrowl(vol, deep) {
+    if (!actx || vol <= 0.002) return;
+    const f0 = deep ? 44 + Math.random() * 10 : 78 + Math.random() * 34;
+    const dur = deep ? 1.5 + Math.random() * 0.5 : 0.7 + Math.random() * 0.45;
+    beep(f0, dur, 'sawtooth', vol, f0 * 0.62);
+    beep(f0 * 1.52, dur * 0.8, 'triangle', vol * 0.42, f0 * 1.1);
+    // 喉咙里的气声：带通在 f0 的高次谐波上，做出一层沙哑
+    stepNoise(dur * 0.85, vol * 0.55, f0 * 7.5, 2.6);
+    // 吼到一半换口气，再补一声更低的
+    if (Math.random() < 0.45) {
+      setTimeout(function () {
+        beep(f0 * 0.82, dur * 0.7, 'sawtooth', vol * 0.6, f0 * 0.5);
+      }, Math.round(dur * 480));
+    }
+  }
+
+  /* ================= 僵尸低吼调度 ================= */
+  // 每隔两三秒挑一只离玩家近的僵尸吼一嗓子，距离越远越轻，不会糊成噪音墙
+  let growlCd = 2.6;
+  function updateGrowls(dt) {
+    if (state !== 'playing') return;
+    growlCd -= dt;
+    if (growlCd > 0) return;
+    growlCd = 2.4 + Math.random() * 4.2;
+    if (!zombies.length) return;
+    const pool = [];
+    for (let i = 0; i < zombies.length; i++) {
+      const z = zombies[i];
+      if (z.state !== 'active' && z.state !== 'emerging') continue;
+      const d = Math.hypot(z.pos.x - player.pos.x, z.pos.z - player.pos.z);
+      if (d > 20) continue;
+      pool.push({ z: z, d: d });
+    }
+    if (!pool.length) return;
+    // 近的更容易被挑中：把距离换算成权重
+    let total = 0;
+    for (let i = 0; i < pool.length; i++) {
+      pool[i].w = 1 / (0.6 + pool[i].d * 0.16);
+      total += pool[i].w;
+    }
+    let pick = Math.random() * total, chosen = pool[0];
+    for (let i = 0; i < pool.length; i++) {
+      pick -= pool[i].w;
+      if (pick <= 0) { chosen = pool[i]; break; }
+    }
+    const d = chosen.d;
+    const vol = Math.max(0.006, 0.062 * Math.max(0, 1 - d / 19));
+    const deep = !!(chosen.z.def && chosen.z.def.boss);
+    if (deep) player.shake = Math.max(player.shake, 0.28);   // 尸王吼的时候镜头跟着一沉
+    sfxGrowl(vol, deep);
   }
 
   /* ================= 玩家 ================= */
@@ -3540,7 +3565,6 @@ body.layout #layoutHint{display:block}
     tryLockLandscape();
     if (!pad.connected) requestLock();     // 用手柄玩就不抢鼠标锁
     resetGame();
-    if (startWaveNo > 1) applyStartWave(startWaveNo);   // 选关：直接从这一波开场
   }
 
   function togglePause() {
@@ -3663,74 +3687,8 @@ body.layout #layoutHint{display:block}
   }
   syncLandToggle();
 
-  /* ================= 关卡（无限关卡，直接输入关数） ================= */
-  const LEVEL_MAX = 9999;      // 只做输入上限，关卡本身不封顶
-  let startWaveNo = 1;
-  const levelInput = document.getElementById('levelInput');
-  const levelWrap = document.getElementById('levelWrap');
-  const levelNote = document.getElementById('levelNote');
-
-  function normLevel(v) {
-    let n = Math.floor(Number(v));
-    if (!isFinite(n) || n < 1) n = 1;
-    if (n > LEVEL_MAX) n = LEVEL_MAX;
-    return n;
-  }
-
-  function syncLevelRow() {
-    if (levelInput) {
-      if (levelInput.value !== String(startWaveNo)) levelInput.value = String(startWaveNo);
-      levelInput.classList.toggle('bossLv', startWaveNo % 3 === 0);
-    }
-    if (levelNote) {
-      const bossy = startWaveNo % 3 === 0;
-      levelNote.textContent = startWaveNo <= 1 ? '从头开始'
-        : ('第 ' + startWaveNo + ' 关' + (bossy ? ' · 尸王' : ''));
-    }
-    const cta = document.querySelector('#startOverlay .ctaRow .cta');
-    if (cta && !cta.classList.contains('ghost')) {
-      cta.textContent = startWaveNo <= 1 ? '点击开始游戏' : ('从第 ' + startWaveNo + ' 关开始');
-    }
-  }
-
-  (function bindLevelInput() {
-    if (!levelWrap) return;
-    // 输入框自己吃事件，别让点它触发「点击开始游戏」
-    levelWrap.addEventListener('click', function (e) { e.stopPropagation(); });
-    levelWrap.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    levelWrap.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
-    if (!levelInput) return;
-    levelInput.addEventListener('input', function () {
-      const raw = levelInput.value.trim();
-      if (raw === '') return;                 // 清空重输的中间态，先不动
-      startWaveNo = normLevel(raw);
-      syncLevelRow();
-    });
-    levelInput.addEventListener('change', function () {
-      startWaveNo = normLevel(levelInput.value);
-      syncLevelRow();
-    });
-    levelInput.addEventListener('blur', function () {
-      startWaveNo = normLevel(levelInput.value);
-      syncLevelRow();
-    });
-    levelInput.addEventListener('keydown', function (e) {
-      e.stopPropagation();                    // 回车、空格不要漏给游戏
-      if (e.key === 'Enter') {
-        levelInput.blur();
-      }
-    });
-    levelInput.addEventListener('wheel', function (e) { e.stopPropagation(); }, { passive: true });
-  })();
-  syncLevelRow();
-
-  // 按选关（或读档）决定从哪一波开场；顺手把之前该出的尸王次数补齐，成长值才对
-  function applyStartWave(n) {
-    const w = Math.max(1, n | 0);
-    wave.index = w - 1;
-    wave.timer = 1.8;
-    bossCount = bossesBefore(w);
-  }
+  /* ================= 关卡（无限，从头一关一关往上打） ================= */
+  // 选关入口已取消：一律从第 1 关开始，关卡数只由推进决定、不封顶
 
   /* ================= 存档 / 读档 ================= */
   const SAVE_KEY = 'huangcun-fps.save.v1';
@@ -3762,8 +3720,7 @@ body.layout #layoutHint{display:block}
       x: player.pos.x, z: player.pos.z,
       gunIdx: gun.idx,
       mags: gun.slots.map(function (g) { return Math.max(0, Math.round(g.mag)); }),
-      reserves: gun.slots.map(function (g) { return isFinite(g.reserve) ? Math.max(0, Math.round(g.reserve)) : 0; }),
-      level: startWaveNo
+      reserves: gun.slots.map(function (g) { return isFinite(g.reserve) ? Math.max(0, Math.round(g.reserve)) : 0; })
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (err) {}
     if (saveNoteEl) {
@@ -5483,6 +5440,7 @@ body.layout #layoutHint{display:block}
     player.maxHp = BASE_MAXHP;
     player.stepAcc = 0;
     buffs.dmg = 0; buffs.spd = 0; buffs.armor = 0;
+    growlCd = 2.6;
     player.hp = player.maxHp;
     player.lastHurt = -99;
     player.bob = 0;
@@ -5554,7 +5512,6 @@ body.layout #layoutHint{display:block}
     ui.death.classList.add('hidden');
     ui.pause.classList.add('hidden');
     resetGame();
-    if (startWaveNo > 1) applyStartWave(startWaveNo);   // 阵亡重开仍从选定的那一波起
     state = 'playing';
     requestLock();
   }
@@ -5581,6 +5538,7 @@ body.layout #layoutHint{display:block}
     updateChests(dt);
     updateSparks(dt);
     updateBuffs(dt);
+    updateGrowls(dt);
     updateWaves(dt);
     updateRegen(dt);
     updateFx(dt);
