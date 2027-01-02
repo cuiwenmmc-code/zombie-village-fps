@@ -12,7 +12,7 @@ SRC = os.path.join(HERE, "..", "zombie-garage-fps.html")
 OUT = os.path.join(HERE, "index.html")
 
 FREE_WAVES = 3
-ITCH_URL = "https://cuiwen.itch.io/zombie-village"
+ITCH_URL = "https://cuiwenmmc.itch.io/zombie-village"
 
 src = open(SRC, encoding="utf-8").read()
 
