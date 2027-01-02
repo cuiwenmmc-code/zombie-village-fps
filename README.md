@@ -60,6 +60,7 @@
 | 数值随关卡递增 | 每往一关，普通僵尸血量 ×1.085、移速 ×1.025、伤害 ×1.03 累计（分别封顶 8 倍 / 1.75 倍 / 2.6 倍）；同屏上限 +1 只／两关、出土间隔 −0.03 秒，一关最多 120 只；开局横幅会写「强度 ×x.xx」 |
 | 尸王上限 | 尸王的现身成长封顶：血量最多 ×12（62400 血）、移速最多 ×3（15） |
 | 踢腿踹飞 | `F`（手柄 R3、手机右侧「踢」键）：一条腿从画面下方抬起，把正前方扇面上的僵尸整只踹飞 8 米，空中翻着跟头落地，冷却 1.1 秒；**纯击退、不掉血、不给分** |
+| 中英文切换 | 左上角 `EN / 中文` 按钮，或直接按 `L` 键（指针锁定时也生效）；界面、横幅、击杀提示、宝箱与尸王文案全部切换，选择存在 localStorage，刷新后保持 |
 | 操作说明 | 开始界面「操作说明」按钮单独弹出一页：移动、射击、切枪、装填、敌种、宝箱、手柄映射全在里面，点任意处或按 Esc 关闭；开始面板本身只留标题、两个开关、开始按钮和操作说明按钮 |
 
 ## 操作
@@ -262,7 +263,20 @@ cd web && python build_demo.py
 | 站点 | 地址 | 内容 |
 | --- | --- | --- |
 | GitHub Pages（免费试玩） | https://cuiwenmmc-code.github.io/zombie-village-fps/ | 试玩版，前 3 波免费，第 4 波弹购买层；源文件在 docs/index.html（同步自 web/index.html） |
-| itch.io（付费 ，草稿） | https://cuiwenmmc.itch.io/zombie-village | 上传包 ZombieVillage_v1.0.zip（exe/apk/网页版）与 ZombieVillage_demo_html5.zip；账号需先配置收款方式才能成交 |
-| Cloudflare Pages（旧） | https://huangcun-fps.pages.dev | 仍是**完整版**，未替换为试玩版 |
+| Cloudflare Pages（免费试玩） | https://huangcun-fps.pages.dev | 同上，试玩版；部署命令 `npx wrangler@3 pages deploy docs --project-name huangcun-fps --branch main` |
+| 豆包线上页（免费试玩） | https://4muvmv8mypr4s.doubao.link/app/app_17n0gh5tysn | 同上，试玩版；更新用 `lark-cli html +publish --file-path ./index.html --app-id app_17n0gh5tysn` |
+| itch.io（付费 $2 + 免费 demo） | https://cuiwenmmc.itch.io/zombie-village | `ZombieVillage_v1.0.zip`（exe/apk/网页版，付费）与 `ZombieVillage_demo_html5.zip`（标为 free demo，可免费下载） |
 
-改试玩版后要更新线上：cd web && python build_demo.py，再把 web/index.html 覆盖到 docs/index.html 并 push。
+改试玩版后要更新线上：`cd web && python build_demo.py`，再把 `web/index.html` 覆盖到 `docs/index.html`、push，然后跑上面那条 wrangler 命令与 lark-cli 命令。
+
+## 中英文切换
+
+语言块是独立的一段，源文件在 [`web/i18n_block.html`](web/i18n_block.html)（按钮 `#langBtn` + 样式 + 语言引擎，约 17 KB），由 [`web/_patch_i18n.py`](web/_patch_i18n.py) 幂等注入到完整版 `</body>` 前。引擎不动游戏逻辑，只遍历 DOM 文本节点：中文原文存 `node.__zh`，按「精确 → 去空白归一 → 全去空白」三级查表翻译，并用 `MutationObserver` 覆盖后续动态文案（击杀提示、横幅、宝箱 toast、增益条）；切回中文就是把 `__zh` 写回。
+
+```powershell
+cd web
+python _patch_i18n.py   # 改完 i18n_block.html 后重新注入
+python _test_lang.py    # 切 EN 后扫描残留中文 + 截图验收
+```
+
+语言选择存 `localStorage['hv_lang']`（`zh` / `en`），`document.documentElement.lang` 同步，`document.title` 也一起换（`荒村尸潮 · 试玩版` ↔ `ZOMBIE VILLAGE · FREE DEMO`）。
