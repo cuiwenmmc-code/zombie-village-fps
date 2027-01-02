@@ -14,3 +14,6 @@ _icon/
 android/build/
 android/assets/
 *.idsig
+pc/_sdk/
+pc/build/
+_pc_shot_old.png

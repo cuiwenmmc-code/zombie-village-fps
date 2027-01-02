@@ -127,10 +127,31 @@ cd android && powershell -File build_android.ps1
 
 **安装**：手机上允许「安装未知来源应用」后直接点 APK 装。签名用的是自签证书（`android/release.keystore`，密码 `android`，别名 `zombie`），以后重新打包只要还用它，就能覆盖升级、不用先卸载。
 
+## Windows 桌面版（单文件 exe）
+
+`pc/ZombieVillage.exe` —— 双击直接开一个游戏窗口，**1.9 MB 单文件，不需要装任何东西、不联网**。
+
+- 壳：.NET Framework 4.8 的 WinForms 窗口 + 微软 WebView2 控件（Chromium 内核，跑得动 WebGL，才撑得起 three.js）
+- 游戏本体以资源形式编译进 exe，启动时释放到 `%LOCALAPPDATA%\HuangcunShichao\game\index.html`，用 WebView2 的虚拟主机映射成 `https://game.local/index.html` 再加载——这样有正常的安全来源，localStorage 存档和按键布局才存得住
+- WebView2 的两个托管 DLL 和原生加载器也内嵌在 exe 里，启动时释放到同目录并 `SetDllDirectory` 定位，所以外壳本身是真正的一个文件
+- 加了 `--autoplay-policy=no-user-gesture-required`，进游戏就有声音，不用先点一下页面
+- 窗口标题带游戏图标；`F11` 全屏／还原，`Alt+F4` 退出；游戏里按 `Esc` 出暂停菜单
+
+编译只需要系统自带的 .NET Framework 编译器，不用装 Visual Studio：
+
+```powershell
+cd pc && powershell -File build_exe.ps1
+```
+
+脚本用 `csc.exe /win32icon` 打图标、`/resource` 内嵌 HTML 与 SDK 库。依赖的 WebView2 SDK 二进制固化在 `pc/vendor/`，仓库里就够编译。
+
+**前提**：系统里有 WebView2 运行时（Win11 自带，Win10 装了新版 Edge 就有）。跑 `pc/verify_cdp.py` 可以做自检——它会开 9222 调试端口连进去，检查 canvas／WebGL／localStorage 并截一张图。
+
 ## 目录
 
 ```
 zombie-garage-fps.html   游戏本体（单文件，内嵌 three.js）
+pc/                      Windows 单文件 exe 的工程与打包脚本
 ios/                     iOS 壳工程（XcodeGen，出未签名 ipa）
 android/                 Android 壳工程与打包脚本（出已签名 apk）
 ipa/                     构建好的未签名 ipa
