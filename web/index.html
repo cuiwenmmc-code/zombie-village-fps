@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>荒村尸潮 · 试玩版 · 波次生存</title>
+<title>荒村尸潮 · 试玩版</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#070b0a;color:#d9e8dd;
@@ -5647,5 +5647,344 @@ body.layout #layoutHint{display:block}
   requestAnimationFrame(frame);
 })();
 </script>
+
+
+
+<!-- ===== 中英文切换 / Language switch ===== -->
+<button id="langBtn" type="button">EN</button>
+<style>
+#langBtn{position:fixed;left:26px;top:76px;z-index:62;font-family:inherit;font-size:11px;letter-spacing:.16em;
+  color:#dff5e6;background:rgba(6,16,11,.55);border:1px solid rgba(160,220,180,.45);border-radius:99px;
+  padding:5px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}
+#langBtn:hover{background:rgba(160,220,180,.24);color:#fff}
+#langBtn:active{transform:translateY(1px)}
+@media (max-width:620px),(max-height:520px){#langBtn{left:14px;top:66px;font-size:10px;padding:4px 10px}}
+</style>
+<script>
+/* ================= 中英文切换 ================= */
+(function () {
+  var KEY = 'hv_lang';
+  var lang = 'zh';
+  try { var sv = localStorage.getItem(KEY); if (sv === 'en' || sv === 'zh') lang = sv; } catch (e) {}
+
+  var ZH_TITLE = document.title;
+  var TITLES = {
+    '荒村尸潮 · 波次生存': 'ZOMBIE VILLAGE · WAVE SURVIVAL',
+    '荒村尸潮 · 试玩版': 'ZOMBIE VILLAGE · FREE DEMO',
+    '荒村尸潮 · 试玩版 · 波次生存': 'ZOMBIE VILLAGE · FREE DEMO'
+  };
+
+  var TYPES = {
+    '游尸': 'SHAMBLER', '疾尸': 'RUNNER', '爬尸': 'CRAWLER',
+    '啸尸': 'SCREAMER', '巨尸': 'BRUTE', '尸王': 'THE KING',
+    '尸鸦': 'CROW', '僵尸': 'ZOMBIE'
+  };
+
+  var MAP = {
+    /* --- 标题与菜单 --- */
+    '荒村': 'ZOMBIE ', '尸潮': 'VILLAGE',
+    '村子空了，五处栅栏被撞开。木屋、树林、小溪，都是能用的地形。':
+      'The village is empty and five fences have been smashed open. Cabins, woods and a creek — all usable ground.',
+    '天上还有被啃过的乌鸦在转圈——它们会从头顶扑下来。':
+      'Half-eaten crows are circling overhead — they will dive at your head.',
+    '撑得越久，来得越多。': 'The longer you hold, the more they come.',
+    '尸鸦': 'CROW',
+    '会从屋顶上空盘旋俯冲，抬头打': 'They circle above the rooftops and dive. Look up and shoot.',
+    '已关闭 · 全程不会出现尸鸦': 'Off · no crows this run',
+    '强制横屏': 'Force landscape',
+    '竖着拿手机也按横屏显示': 'Even held upright, the game is drawn sideways',
+    '跟随手机自身的屏幕方向': 'Follows the phone orientation',
+    '开': 'ON', '关': 'OFF',
+    '点击开始游戏': 'CLICK TO START',
+    '读取存档': 'LOAD SAVE',
+    '操作说明': 'CONTROLS',
+    '调整按键位置': 'EDIT BUTTON LAYOUT',
+    '键盘鼠标 / 手柄都能玩，建议在电脑端全屏体验':
+      'Keyboard, mouse or gamepad. Fullscreen on desktop is best.',
+    /* --- 操作说明 --- */
+    '操作': 'CONTROLS', '说明': 'GUIDE',
+    '移动': 'MOVE',
+    'W A S D ／ 冲刺 Shift ／ 跳跃 空格': 'WASD move / Shift sprint / Space jump',
+    '跳跃 · 闪避': 'JUMP · DODGE',
+    '空格起跳 ／ C 闪避翻滚（0.32 秒无敌帧）': 'Space to jump / C to roll-dodge (0.32 s of invincibility)',
+    '踢腿': 'KICK',
+    'F ／ 手柄 R3：把正面的僵尸踹飞 8 米，不掉血、不合群攻，纯推开':
+      'F / pad R3 — launches whatever is in front of you 8 m back. No damage, pure shove.',
+    '瞄准射击': 'AIM & FIRE',
+    '鼠标左键开火 ／ 右键举枪（按下那一下锁一次最近僵尸的头）':
+      'LMB fire / RMB raise the gun (snaps to the nearest head once per raise)',
+    '切枪': 'SWITCH',
+    '1 手枪 ／ 2 步枪 ／ 3 霰弹枪 ／ Q 或滚轮循环切':
+      '1 pistol / 2 rifle / 3 shotgun / Q or mouse wheel to cycle',
+    '装填': 'RELOAD',
+    '各枪弹匣独立 · R 键换弹（备弹无限）': 'Each gun keeps its own mag · R to reload (reserve is infinite)',
+    '目标': 'GOAL',
+    '打头一枪一杀，躯干要两三枪': 'One headshot kills. A body shot takes two or three.',
+    '霰弹枪': 'SHOTGUN',
+    '近距离一枪成片，越远散得越开、伤害越低':
+      'One blast clears a crowd up close; further out it spreads and weakens.',
+    '敌种': 'ENEMIES',
+    '游尸 · 疾尸 · 爬尸 · 啸尸 · 巨尸 ·': 'Shambler · Runner · Crawler · Screamer · Brute ·',
+    '贴着屋顶盘旋，时不时俯冲掠过；抬头打，一枪带走':
+      'Hangs over the rooftops and dives past now and then. Look up — one shot drops it.',
+    '宝箱': 'CHESTS',
+    '村里散着三只木箱，箱子装什么是随机的，光圈颜色就是类型：金=弹匣装弹量 ×2 · 绿=防弹衣（生命上限 ×2）· 橙=移速 ×2，三种都只在本回合有效；':
+      'Three crates are scattered around the village. What is inside is random and the ring colour is the tell: gold = magazine ×2 · green = body armor (max health ×2) · orange = move speed ×2. All three last this round only;',
+    '走到箱子上就自动捡起': 'walk onto a crate to pick it up',
+    '走到箱子上就': 'walk onto a crate to ',
+    '捡起': 'pick it up',
+    '手柄': 'GAMEPAD',
+    '手柄 · 已连接': 'GAMEPAD · CONNECTED',
+    '插上手柄按任意键即识别（Xbox / PS 标准布局通用）':
+      'Plug in a pad and press any button — Xbox and PS standard layouts both work.',
+    '提示': 'TIP',
+    '借木屋和矮墙卡位，涉水会变慢': 'Use cabins and low walls to break line of sight. Wading slows you down.',
+    '返回': 'BACK',
+    '点任意处或按 Esc 关闭': 'Click anywhere or press Esc to close',
+    /* --- 暂停 --- */
+    '已': '', '暂停': 'PAUSED',
+    '鼠标指针已释放。点击任意处继续战斗。': 'Cursor released. Click anywhere to get back in.',
+    '保存进度': 'SAVE PROGRESS',
+    '存档记下当前波次、血量与弹药 · 开始界面可读档':
+      'Saves the wave, your health and ammo · load it from the start screen',
+    '点击继续': 'CLICK TO RESUME',
+    '按 Esc 可随时释放鼠标': 'Press Esc any time to free the cursor',
+    /* --- 阵亡 --- */
+    '被': '', '撕碎': 'TORN APART', '了': '',
+    '坚持波次': 'WAVES HELD',
+    '击杀总数': 'TOTAL KILLS',
+    '爆头数': 'HEADSHOTS',
+    '按 R 重开一局': 'PRESS R TO RESTART',
+    '点击此处同样可以重开': 'Clicking here restarts too',
+    /* --- HUD --- */
+    '生命': 'HEALTH',
+    '剩余': 'LEFT',
+    '只': '',
+    '尸王': 'THE KING',
+    '按': 'PRESS',
+    '开箱': 'OPEN',
+    '开火': 'FIRE', '瞄准': 'AIM', '换弹': 'RELOAD',
+    '换步枪': 'SWAP RIFLE', '换手枪': 'SWAP PISTOL', '换霰弹': 'SWAP SHOTGUN',
+    '跳': 'JUMP', '闪避': 'DODGE', '踢': 'KICK',
+    '换弹中': 'RELOADING',
+    '建议横屏游玩': 'Landscape plays better',
+    /* --- 按键编辑 --- */
+    '拖动按键摆到顺手的位置': 'Drag the buttons where they feel right',
+    '恢复默认': 'RESET',
+    '完成': 'DONE',
+    '按住按键拖动，松手即保存 · 位置会记住':
+      'Hold a button and drag; release to save · positions are remembered',
+    /* --- 武器 --- */
+    'M1911 · 半自动手枪': 'M1911 · SEMI-AUTO PISTOL',
+    'AR-15 · 突击步枪': 'AR-15 · ASSAULT RIFLE',
+    'M870 · 泵动霰弹枪': 'M870 · PUMP SHOTGUN',
+    '手枪': 'PISTOL', '步枪': 'RIFLE', '霰弹': 'SHOTGUN',
+    /* --- 僵尸种类 --- */
+    '游尸': 'SHAMBLER', '疾尸': 'RUNNER', '爬尸': 'CRAWLER',
+    '啸尸': 'SCREAMER', '巨尸': 'BRUTE', '尸鸦': 'CROW',
+    /* --- 宝箱 --- */
+    '弹匣扩容': 'MAG EXTENDED',
+    '本回合弹匣装弹量 ×2': 'Magazine capacity ×2 this round',
+    '防弹衣': 'BODY ARMOR',
+    '本回合生命上限 ×2': 'Max health ×2 this round',
+    '疾行靴': 'RUNNING SHOES',
+    '本回合移动速度 ×2': 'Move speed ×2 this round',
+    '弹匣已扩过 · 弹匣装满': 'Mag already extended · topped up',
+    '防弹衣已穿 · 生命回满': 'Armor already on · health refilled',
+    '疾行靴已穿 · 速度仍然 ×2': 'Shoes already on · still ×2 speed',
+    '宝箱 · 本回合': 'CHEST · THIS ROUND',
+    '本回合宝箱增益已失效': 'Chest buffs expired this round',
+    /* --- 增益条 --- */
+    '强化弹': 'AMMO +', '疾行': 'SPEED', '铁壁': 'IRON',
+    '弹匣×2': 'MAG ×2', '防弹衣×2': 'ARMOR ×2', '移速×2': 'SPEED ×2',
+    '本回合': 'THIS ROUND',
+    /* --- 触屏文案 --- */
+    '触屏：左下摇杆移动，右半屏滑动转向，右下按键开火':
+      'Touch: left stick to move, swipe the right half to look, buttons bottom-right to fire',
+    '推满摇杆自动冲刺，瞄准时移动变慢': 'Push the stick fully to sprint; you move slower while aiming',
+    '右侧「跳」起跳 ／ 「闪避」前扑（0.32 秒无敌）': '"JUMP" to hop / "DODGE" to lunge (0.32 s invincible)',
+    '右侧「踢」键：把正面的僵尸踹飞 8 米，不掉血': '"KICK" launches what is in front of you 8 m back. No damage.',
+    '左下摇杆 ／ 推满自动冲刺': 'left stick / push fully to sprint',
+    '右下开火键 ／ 瞄准键按一次锁一次头': 'fire button bottom-right / tap AIM to snap a head',
+    '右侧换枪键循环切（三把枪各自记弹匣）': 'swap button cycles guns (each keeps its own mag)',
+    '右下换弹键（打空后会自动装填）': 'reload button bottom-right (auto-reloads when dry)',
+    '战斗已暂停。点击任意处继续。': 'Combat paused. Click anywhere to continue.',
+    '右上角按钮可随时暂停': 'The top-right button pauses any time',
+    '各枪弹匣独立 · 右下换弹键（备弹无限）': 'Each gun keeps its own mag · reload button bottom-right (infinite reserve)',
+    /* --- 试玩版闸门 --- */
+    '试玩': 'FREE ', '到此为止': 'DEMO ENDS HERE',
+    '免费试玩的 3 波已经清空了。': 'The 3 free rounds are cleared.',
+    '第 4 波才是真正的荒村：尸王每 3 波压一次场，血量、移速一波比一波狠，六种僵尸和三种宝箱全在后面等着。':
+      'Round 4 is the real village: the King forces its way in every third round, health and speed climb wave after wave, and all six zombie types and three chests are waiting past this point.',
+    '去 itch.io 购买完整版 · $2': 'BUY THE FULL GAME ON ITCH.IO · $2',
+    '完整版是一个下载包：Windows 免安装 exe ＋ 安卓 apk ＋ 完整网页版，买一次，永久离线可玩，无限波次。':
+      'The full game is one download: portable Windows exe + Android apk + the full web build. Buy once, play offline forever, endless waves.',
+    '重新打前 3 波': 'REPLAY THE 3 FREE ROUNDS',
+    '购买后下载包里的 index.html 就是无限波次版本':
+      'After buying, index.html in the download is the endless-wave build',
+    '试玩版 · 前 3 波免费': 'DEMO · FIRST 3 ROUNDS FREE'
+  };
+
+  /* 带数字的动态文案 */
+  var RULES = [
+    function (s) { var m = s.match(/^第 (\d+) 波$/); if (m) return 'WAVE ' + m[1]; },
+    function (s) { var m = s.match(/^第 (\d+) 波清空$/); if (m) return 'WAVE ' + m[1] + ' CLEARED'; },
+    function (s) {
+      var m = s.match(/^僵尸数量 (\d+)(?: · (.+))?$/);
+      if (!m) return null;
+      var out = 'ZOMBIES ' + m[1];
+      if (!m[2]) return out;
+      var parts = m[2].split(' · ').map(function (p) {
+        var t = p.match(/^(游尸|疾尸|爬尸|啸尸|巨尸|尸王|尸鸦|僵尸)×(\d+)$/);
+        if (t) return TYPES[t[1]] + ' ×' + t[2];
+        var st = p.match(/^强度 ×([\d.]+)$/);
+        if (st) return 'STRENGTH ×' + st[1];
+        return MAP[p] || p;
+      });
+      return out + ' · ' + parts.join(' · ');
+    },
+    function (s) { if (s === '尸王独占 · 两只') return 'KING ONLY · TWO OF THEM'; },
+    function (s) { if (s === '尸王独占此波') return 'KING ONLY THIS WAVE'; },
+    function (s) {
+      var m = s.match(/^尸王 · 第 (\d+) 次现身 · 血 ×([\d.]+) · 速 ×([\d.]+)$/);
+      if (m) return 'THE KING · APPEARANCE ' + m[1] + ' · HP ×' + m[2] + ' · SPEED ×' + m[3];
+    },
+    function (s) { if (s === '尸王 · 破门而入') return 'THE KING · SMASHED IN'; },
+    function (s) {
+      var m = s.match(/^尸王 倒下 · 回血 \+(\d+)( · 掉落宝箱)?$/);
+      if (m) return 'THE KING DOWN · HEAL +' + m[1] + (m[2] ? ' · CHEST DROPPED' : '');
+    },
+    function (s) {
+      var m = s.match(/^(游尸|疾尸|爬尸|啸尸|巨尸|尸王|尸鸦|僵尸) · (爆头|击杀)$/);
+      if (m) return TYPES[m[1]] + ' · ' + (m[2] === '爆头' ? 'HEADSHOT' : 'KILL');
+    },
+    function (s) { var m = s.match(/^踹飞 (\d+) 只$/); if (m) return 'KICKED ' + m[1]; },
+    function (s) {
+      var m = s.match(/^宝箱 · (.+)$/);
+      if (m) return 'CHEST · ' + (MAP[m[1]] || m[1]);
+    },
+    function (s) {
+      var m = s.match(/^已存档 · 第 (\d+) 波 · 血量 (\d+) · 开始界面可读档$/);
+      if (m) return 'SAVED · WAVE ' + m[1] + ' · HP ' + m[2] + ' · LOAD FROM THE MENU';
+    },
+    function (s) { var m = s.match(/^读档继续 · 血量 (\d+)$/); if (m) return 'RESUMED · HP ' + m[1]; },
+    function (s) { var m = s.match(/^备弹无限 · 继续顶住$/); if (m) return 'INFINITE RESERVE · HOLD ON'; },
+    function (s) { var m = s.match(/^补弹 \+(\d+)$/); if (m) return 'RESERVE +' + m[1]; },
+    function (s) {
+      var m = s.match(/^免费试玩的 3 波已经清空了 · 本局击杀 (\d+) 只 · 爆头 (\d+) 次$/);
+      if (m) return 'The 3 free rounds are cleared · ' + m[1] + ' kills · ' + m[2] + ' headshots';
+    }
+  ];
+
+  var hasCJK = function (s) { return /[\u3400-\u9fff]/.test(s); };
+  function trim(s) { return s.replace(/^[\s\u3000]+|[\s\u3000]+$/g, ''); }
+
+  /* 去掉所有空白后的索引：源码里换行、缩进不影响命中 */
+  var NORM = {};
+  Object.keys(MAP).forEach(function (kk) {
+    var n = kk.replace(/\s+/g, '');
+    if (n) NORM[n] = MAP[kk];
+  });
+
+  function tr(zh) {
+    var k = trim(zh);
+    if (!k) return null;
+    var kc = k.replace(/\s+/g, ' ');
+    if (Object.prototype.hasOwnProperty.call(MAP, k)) return zh.replace(k, MAP[k]);
+    if (kc !== k && Object.prototype.hasOwnProperty.call(MAP, kc)) return zh.replace(k, MAP[kc]);
+    var k3 = kc.replace(/\s+/g, '');
+    if (Object.prototype.hasOwnProperty.call(NORM, k3)) return zh.replace(k, NORM[k3]);
+    for (var i = 0; i < RULES.length; i++) {
+      var out = RULES[i](kc);
+      if (out !== null && out !== undefined) return zh.replace(k, out);
+    }
+    return null;
+  }
+
+  function applyNode(n) {
+    if (n.nodeType !== 3) return;
+    var cur = n.nodeValue;
+    if (!cur) return;
+    if (hasCJK(cur)) n.__zh = cur;
+    var zh = n.__zh;
+    if (zh === undefined) return;
+    var en = tr(zh);
+    var want = (lang === 'en' && en !== null) ? en : zh;
+    if (cur !== want) n.nodeValue = want;
+  }
+
+  function walk(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { applyNode(root); return; }
+    if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+    var tag = (root.nodeName || '').toUpperCase();
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'NOSCRIPT') return;
+    for (var c = root.firstChild; c; c = c.nextSibling) walk(c);
+  }
+
+  var pending = false;
+  function flush(recs) {
+    for (var i = 0; i < recs.length; i++) {
+      var r = recs[i];
+      if (r.type === 'characterData') applyNode(r.target);
+      else if (r.type === 'childList') {
+        for (var j = 0; j < r.addedNodes.length; j++) walk(r.addedNodes[j]);
+      }
+    }
+  }
+
+  var obs = new MutationObserver(function (recs) {
+    if (pending) return;
+    pending = true;
+    Promise.resolve().then(function () { pending = false; flush(recs); });
+  });
+
+  var btn = document.getElementById('langBtn');
+
+  function paintTitle() {
+    document.title = (lang === 'en') ? (TITLES[ZH_TITLE] || ZH_TITLE) : ZH_TITLE;
+  }
+
+  function paintBtn() {
+    if (!btn) return;
+    btn.textContent = (lang === 'en') ? '中文' : 'EN';
+    btn.setAttribute('aria-label', (lang === 'en') ? 'Switch to Chinese' : '切换为英文');
+    btn.title = (lang === 'en') ? 'Switch to Chinese / 切回中文' : 'Switch to English / 切换为英文（也可以按 L）';
+  }
+
+  function setLang(next) {
+    lang = (next === 'en') ? 'en' : 'zh';
+    try { localStorage.setItem(KEY, lang); } catch (e) {}
+    document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-CN';
+    walk(document.body);
+    paintTitle();
+    paintBtn();
+  }
+
+  if (btn) {
+    ['mousedown', 'touchstart', 'pointerdown'].forEach(function (ev) {
+      btn.addEventListener(ev, function (e) { e.stopPropagation(); }, true);
+    });
+    /* 注意：捕获阶段自己 stopPropagation 会把之后注册的监听一起挡掉，所以切换逻辑就写在同一个捕获监听里 */
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setLang(lang === 'en' ? 'zh' : 'en');
+    }, true);
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      setLang(lang === 'en' ? 'zh' : 'en');
+    }
+  }, true);
+
+  obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  walk(document.body);
+  paintTitle();
+  paintBtn();
+})();
+</script>
+<!-- ===== 中英文切换 end ===== -->
 </body>
 </html>

@@ -104,7 +104,7 @@ assert old_upd in src, "updateWaves 锚点没找到"
 src = src.replace(old_upd, new_upd, 1)
 
 # 标题里标一下试玩
-src = src.replace("<title>荒村尸潮", "<title>荒村尸潮 · 试玩版", 1)
+src = src.replace("<title>荒村尸潮 · 波次生存</title>", "<title>荒村尸潮 · 试玩版</title>", 1)
 
 open(OUT, "w", encoding="utf-8", newline="\n").write(src)
 print("built", OUT, len(src.encode("utf-8")), "bytes, free waves =", FREE_WAVES)
