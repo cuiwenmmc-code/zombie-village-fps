@@ -257,3 +257,12 @@ cd web && python build_demo.py
 ```
 
 闸门验收脚本：[`web/_test_gate.py`](web/_test_gate.py)（模拟打完第 3 波，验证第 4 波被拦、购买层自动弹出、强开也无效）。
+## 线上地址
+
+| 站点 | 地址 | 内容 |
+| --- | --- | --- |
+| GitHub Pages（免费试玩） | https://cuiwenmmc-code.github.io/zombie-village-fps/ | 试玩版，前 3 波免费，第 4 波弹购买层；源文件在 docs/index.html（同步自 web/index.html） |
+| itch.io（付费 ，草稿） | https://cuiwenmmc.itch.io/zombie-village | 上传包 ZombieVillage_v1.0.zip（exe/apk/网页版）与 ZombieVillage_demo_html5.zip；账号需先配置收款方式才能成交 |
+| Cloudflare Pages（旧） | https://huangcun-fps.pages.dev | 仍是**完整版**，未替换为试玩版 |
+
+改试玩版后要更新线上：cd web && python build_demo.py，再把 web/index.html 覆盖到 docs/index.html 并 push。
