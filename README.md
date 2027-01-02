@@ -106,11 +106,36 @@ mkdir -p out/Payload && cp -R ios/build/Build/Products/Release-iphoneos/ZombieVi
 - `icon/game-icon-1024.png`：1024 方形主图，吉卜力手绘风的僵尸正面大头（凹眼窝、发亮瞳、獠牙、下巴血迹），纸纹与铅笔排线都是画出来的
 - `ios/ZombieVillage/Assets.xcassets/AppIcon.appiconset/icon-1024.png`：iOS 用的同一张图，工程里按单尺寸（universal 1024）声明，装到手机上桌面显示的就是它
 - `icon/zombie-village.ico`：多尺寸 Windows 图标（256/128/64/48/32/16），给桌面快捷方式用
+- `android/res/mipmap-*` + `mipmap-anydpi-v26/ic_launcher.xml`：安卓那边用的是自适应图标（深墨绿底 + 圆角僵尸头像前景），老系统走 mdpi～xxxhdpi 五档位图
+
+## Android 离线 APK
+
+`android/ZombieVillage.apk` —— 装到手机上点开就是游戏，**AndroidManifest 里一个权限都没申请**（连 INTERNET 都没有），所有资源都在包里，断网、飞行模式照玩。
+
+- 壳：原生 `Activity` + `WebView`，`file:///android_asset/index.html` 加载打进 assets 的游戏本体，JS / DomStorage / 本地文件访问全开
+- 全屏沉浸（隐藏状态栏与导航栏，失焦后自动恢复），屏幕常亮，锁横屏（跟随左右方向）
+- 返回键改成给页面派发 `Escape`，也就是呼出暂停菜单，而不是直接退出
+- 包信息：`com.cuiwen.zombievillage`，minSdk 24（Android 7.0）／targetSdk 34，v2+v3 签名，约 600 KB
+
+本地没有 Android Studio，所以用 aapt2 + javac + d8 + zipalign + apksigner 手工串的流水线，脚本是 `android/build_android.ps1`，重复打包直接跑它：
+
+```powershell
+cd android && powershell -File build_android.ps1
+```
+
+它会把 `zombie-garage-fps.html` 复制进 `assets/index.html`（打包记得先重新跑一次，避免打进旧版），再编译 `res/`、编 Java、压 dex、对齐、签名，最终产出 `android/ZombieVillage.apk`。
+
+**安装**：手机上允许「安装未知来源应用」后直接点 APK 装。签名用的是自签证书（`android/release.keystore`，密码 `android`，别名 `zombie`），以后重新打包只要还用它，就能覆盖升级、不用先卸载。
 
 ## 目录
 
 ```
 zombie-garage-fps.html   游戏本体（单文件，内嵌 three.js）
+ios/                     iOS 壳工程（XcodeGen，出未签名 ipa）
+android/                 Android 壳工程与打包脚本（出已签名 apk）
+ipa/                     构建好的未签名 ipa
+icon/                    图标源文件与生成脚本
+.github/workflows/       macOS runner 编 ipa 的流水线
 *.png                    各系统实机截图（见下方）
 README.md
 ```
