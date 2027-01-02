@@ -3,17 +3,12 @@ Thumbs.db
 _*.png
 _t.html
 _cf/
-.wrangler/
 _*.log
 _*.ps1
 _*.html
-ios/ZombieVillage/index.html
 ios/*.xcodeproj/
 ios/build/
 _icon/
-android/build/
-android/assets/
-*.idsig
-pc/_sdk/
-pc/build/
-_pc_shot_old.png
+
+# 构建中间产物与工具包按你要求一并入库（体积较大）
+
