@@ -1,0 +1,75 @@
+name: build-ipa
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'zombie-garage-fps.html'
+      - 'ios/**'
+      - '.github/workflows/build-ipa.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 准备网页本体
+        run: |
+          ls -lh zombie-garage-fps.html
+          cp zombie-garage-fps.html ios/ZombieVillage/index.html
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: 编译（不签名）
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project ZombieVillage.xcodeproj \
+            -scheme ZombieVillage \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tail -40
+
+      - name: 打成未签名 ipa
+        run: |
+          set -e
+          APP="ios/build/Build/Products/Release-iphoneos/ZombieVillage.app"
+          ls -lh "$APP"
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          cd out
+          zip -qry ZombieVillage-unsigned.ipa Payload
+          ls -lh ZombieVillage-unsigned.ipa
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZombieVillage-unsigned-ipa
+          path: out/ZombieVillage-unsigned.ipa
+          if-no-files-found: error
+
+      - name: 回传到仓库 ipa/ 目录
+        run: |
+          set -e
+          mkdir -p ipa
+          cp out/ZombieVillage-unsigned.ipa ipa/ZombieVillage-unsigned.ipa
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add ipa/ZombieVillage-unsigned.ipa
+          if git diff --cached --quiet; then
+            echo "ipa 无变化，跳过提交"
+          else
+            git commit -m "构建未签名 ipa"
+            git push
+          fi
