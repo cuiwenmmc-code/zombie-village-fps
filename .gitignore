@@ -10,3 +10,4 @@ _*.html
 ios/ZombieVillage/index.html
 ios/*.xcodeproj/
 ios/build/
+_icon/

@@ -101,6 +101,12 @@ mkdir -p out/Payload && cp -R ios/build/Build/Products/Release-iphoneos/ZombieVi
 
 **安装方式**：ipa 未签名，不能直接装。用 Windows 上的 Sideloadly（或 AltStore）填自己的 Apple ID 重签后装进手机；免费开发者 ID 签的 App 7 天过期，到期重新签一次即可。装完第一次打开前，iOS 设置 → 通用 → VPN与设备管理 里信任证书；iOS 16 及以上还要在 隐私与安全性 → 开发者模式 打开开关并重启一次。
 
+## 图标
+
+- `icon/game-icon-1024.png`：1024 方形主图，吉卜力手绘风的僵尸正面大头（凹眼窝、发亮瞳、獠牙、下巴血迹），纸纹与铅笔排线都是画出来的
+- `ios/ZombieVillage/Assets.xcassets/AppIcon.appiconset/icon-1024.png`：iOS 用的同一张图，工程里按单尺寸（universal 1024）声明，装到手机上桌面显示的就是它
+- `icon/zombie-village.ico`：多尺寸 Windows 图标（256/128/64/48/32/16），给桌面快捷方式用
+
 ## 目录
 
 ```
