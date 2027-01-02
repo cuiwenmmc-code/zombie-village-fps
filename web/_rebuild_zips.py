@@ -12,8 +12,9 @@ ZIP_DEMO = os.path.join(ROOT, "steam", "itch", "ZombieVillage_demo_html5.zip")
 DT = (2027, 1, 2, 12, 0, 0)
 
 
-def rebuild(zip_path, index_path):
+def rebuild(zip_path, index_path, extra=None):
     tmp = zip_path + ".new"
+    extra = extra or {}
     old = zipfile.ZipFile(zip_path, "r")
     names = [i.filename for i in old.infolist()]
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
@@ -23,6 +24,9 @@ def rebuild(zip_path, index_path):
                 data = open(index_path, "rb").read()
             elif n == "说明_README.txt":
                 data = open(README, "rb").read()
+            elif n in extra:
+                data = open(extra[n], "rb").read()
+                print("  refresh", n, len(data), "bytes")
             zi = zipfile.ZipInfo(n, DT)
             zi.compress_type = zipfile.ZIP_DEFLATED
             out.writestr(zi, data)
@@ -31,5 +35,8 @@ def rebuild(zip_path, index_path):
     print(os.path.basename(zip_path), os.path.getsize(zip_path), "bytes", names)
 
 
-rebuild(ZIP_PAID, FULL)
+rebuild(ZIP_PAID, FULL, {
+    "ZombieVillage.exe": os.path.join(ROOT, "pc", "ZombieVillage.exe"),
+    "ZombieVillage.apk": os.path.join(ROOT, "android", "ZombieVillage.apk"),
+})
 rebuild(ZIP_DEMO, DEMO)

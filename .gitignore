@@ -12,3 +12,11 @@ _icon/
 
 # 构建中间产物与工具包按你要求一并入库（体积较大）
 
+
+# 安装包不入库（统一放 itch 下载）
+pc/ZombieVillage.exe
+android/ZombieVillage.apk
+android/*.idsig
+android/build/*.apk
+ipa/*.ipa
+*.old.ipa

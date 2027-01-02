@@ -61,18 +61,3 @@ jobs:
           name: ZombieVillage-unsigned-ipa
           path: out/ZombieVillage-unsigned.ipa
           if-no-files-found: error
-
-      - name: 回传到仓库 ipa/ 目录
-        run: |
-          set -e
-          mkdir -p ipa
-          cp out/ZombieVillage-unsigned.ipa ipa/ZombieVillage-unsigned.ipa
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add ipa/ZombieVillage-unsigned.ipa
-          if git diff --cached --quiet; then
-            echo "ipa 无变化，跳过提交"
-          else
-            git commit -m "构建未签名 ipa"
-            git push
-          fi

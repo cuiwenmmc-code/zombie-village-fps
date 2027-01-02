@@ -8,14 +8,18 @@
 
 ## 直接下载
 
-| 平台 | 文件 | 说明 |
+安装包不再放仓库里（体积大），统一在这里下载：
+
+| 平台 | 在哪拿 | 说明 |
 | --- | --- | --- |
-| Windows | [`pc/ZombieVillage.exe`](pc/ZombieVillage.exe) | 单文件 exe，双击即玩，约 1.9 MB，需要系统有 WebView2 运行时 |
-| Android | [`android/ZombieVillage.apk`](android/ZombieVillage.apk) | 已签名，minSdk 24，零权限、纯离线，约 620 KB |
-| iOS | [`ipa/ZombieVillage-unsigned.ipa`](ipa/ZombieVillage-unsigned.ipa) | 未签名，需 Sideloadly 用自己的 Apple ID 重签后安装 |
-| 任意平台 | [`zombie-garage-fps.html`](zombie-garage-fps.html) | 网页本体，浏览器直接打开，也可自行部署 |
+| Windows | [itch 下载包](https://cuiwenmmc.itch.io/zombie-village) 里的 `ZombieVillage_v1.0.zip` → `ZombieVillage.exe` | 单文件 exe，双击即玩，约 2 MB，需要系统有 WebView2 运行时 |
+| Android | 同一个 zip 里的 `ZombieVillage.apk` | 已签名，minSdk 24，零权限、纯离线，约 620 KB |
+| iOS | itch 页面上单独的 `ZombieVillage-unsigned.ipa` | 未签名，需 Sideloadly 用自己的 Apple ID 重签后安装 |
+| 任意平台（试玩） | [`web/index.html`](web/index.html) / [itch 免费 demo](https://cuiwenmmc.itch.io/zombie-village) / [GitHub Pages](https://cuiwenmmc-code.github.io/zombie-village-fps/) | 前 3 波免费 |
+| 任意平台（完整） | [`zombie-garage-fps.html`](zombie-garage-fps.html) | 网页本体，浏览器直接打开，也可自行部署 |
 
 三个原生包都是壳：把同一个 HTML 打进包里离线加载，所以玩法、画风、存档逻辑完全一致，改游戏只需改那一个 HTML。
+本地重新打 exe / apk 跑 `pc\build_exe.ps1` 与 `android\build_android.ps1`；ipa 用 `python ipa\_rebuild_ipa.py` 把新 HTML 换进未签名包（App 是 WKWebView 壳，不重编译也能换）。
 
 ## 玩法速览
 
@@ -86,7 +90,7 @@ python -m http.server 8080
 # 浏览器打开 http://localhost:8080/zombie-garage-fps.html
 ```
 
-线上也传了一份到 Cloudflare Pages（`huangcun-fps.pages.dev`，目录内 `index.html` 即游戏本体）：改完文件后把 `zombie-garage-fps.html` 复制成某个目录下的 `index.html`，执行 `npx wrangler pages deploy <目录> --project-name=huangcun-fps --branch=main` 即可更新。
+线上站点：GitHub Pages（`https://cuiwenmmc-code.github.io/zombie-village-fps/`，源在 `docs/`）与豆包页（见下方「线上地址」）。原来的 Cloudflare Pages 项目 `huangcun-fps` 已按你的要求删除，域名已下线；要再部署就新建一个项目跑 `npx wrangler@3 pages deploy docs --project-name <名字> --branch main`。
 
 ## iOS 离线 App（ipa）
 
@@ -109,7 +113,7 @@ xcodebuild -project ZombieVillage.xcodeproj -scheme ZombieVillage \
 mkdir -p out/Payload && cp -R ios/build/Build/Products/Release-iphoneos/ZombieVillage.app out/Payload/ && (cd out && zip -qry ZombieVillage-unsigned.ipa Payload)
 ```
 
-把 `zombie-garage-fps.html`、`ios/`、或流水线本身推到 main，`.github/workflows/build-ipa.yml` 就会在 macos-15 上自动构建，产物既上传为 Actions artifact，也会回传到仓库 `ipa/ZombieVillage-unsigned.ipa`（仓库里这一份可以直接下载，不用登录）。
+把 `zombie-garage-fps.html`、`ios/`、或流水线本身推到 main，`.github/workflows/build-ipa.yml` 会在 macos-15 上构建，产物上传为 Actions artifact。仓库里不再存 ipa（安装包已按要求从仓库移除）；本机另一个更快的办法是 `python ipa\_rebuild_ipa.py` —— App 是 WKWebView 壳，直接替换包内的 `index.html` 就能换版本，不用重编译。
 
 **安装方式**：ipa 未签名，不能直接装。用 Windows 上的 Sideloadly（或 AltStore）填自己的 Apple ID 重签后装进手机；免费开发者 ID 签的 App 7 天过期，到期重新签一次即可。装完第一次打开前，iOS 设置 → 通用 → VPN与设备管理 里信任证书；iOS 16 及以上还要在 隐私与安全性 → 开发者模式 打开开关并重启一次。
 
@@ -166,7 +170,7 @@ zombie-garage-fps.html   游戏本体（单文件，内嵌 three.js）
 pc/                      Windows 单文件 exe 的工程与打包脚本
 ios/                     iOS 壳工程（XcodeGen，出未签名 ipa）
 android/                 Android 壳工程与打包脚本（出已签名 apk）
-ipa/                     构建好的未签名 ipa
+ipa/                     ipa 换包脚本（安装包本身不入库，产物在 itch）
 icon/                    图标源文件与生成脚本
 .github/workflows/       macOS runner 编 ipa 的流水线
 *.png                    各系统实机截图（见下方）
@@ -263,11 +267,11 @@ cd web && python build_demo.py
 | 站点 | 地址 | 内容 |
 | --- | --- | --- |
 | GitHub Pages（免费试玩） | https://cuiwenmmc-code.github.io/zombie-village-fps/ | 试玩版，前 3 波免费，第 4 波弹购买层；源文件在 docs/index.html（同步自 web/index.html） |
-| Cloudflare Pages（免费试玩） | https://huangcun-fps.pages.dev | 同上，试玩版；部署命令 `npx wrangler@3 pages deploy docs --project-name huangcun-fps --branch main` |
 | 豆包线上页（免费试玩） | https://4muvmv8mypr4s.doubao.link/app/app_17n0gh5tysn | 同上，试玩版；更新用 `lark-cli html +publish --file-path ./index.html --app-id app_17n0gh5tysn` |
-| itch.io（付费 $2 + 免费 demo） | https://cuiwenmmc.itch.io/zombie-village | `ZombieVillage_v1.0.zip`（exe/apk/网页版，付费）与 `ZombieVillage_demo_html5.zip`（标为 free demo，可免费下载） |
+| itch.io（付费 $2 + 免费 demo） | https://cuiwenmmc.itch.io/zombie-village | `ZombieVillage_v1.0.zip`（exe + apk + 完整网页版，付费）、`ZombieVillage-unsigned.ipa`（iOS，付费）、`ZombieVillage_demo_html5.zip`（free demo，可免费下载） |
+| Cloudflare Pages | 已删除 | 原 `huangcun-fps.pages.dev` 按你要求删除，域名已下线（530） |
 
-改试玩版后要更新线上：`cd web && python build_demo.py`，再把 `web/index.html` 覆盖到 `docs/index.html`、push，然后跑上面那条 wrangler 命令与 lark-cli 命令。
+改试玩版后要更新线上：`cd web && python build_demo.py`，再把 `web/index.html` 覆盖到 `docs/index.html`、push，然后跑 lark-cli 命令。
 
 ## 中英文切换
 
