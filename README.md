@@ -239,3 +239,21 @@ README.md
 ## 说明
 
 纯前端、无后端、无账号系统，全部状态保存在内存（按键布局、尸鸦 / 横屏开关与存档存 localStorage）。素材全部由代码生成（几何体 + 程序化贴图 + WebAudio 合成音效），无外部资源依赖。
+## 试玩版与发售（itch.io）
+
+网页版现在只免费放到第 3 波。第 3 波清空后会弹出购买闸门，第 4 波起（尸王、无限递增）需要买完整版。
+
+| 用途 | 文件 | 说明 |
+| --- | --- | --- |
+| 免费试玩（HTML5） | [`web/index.html`](web/index.html) ／ [`steam/itch/ZombieVillage_demo_html5.zip`](steam/itch/ZombieVillage_demo_html5.zip) | 前 3 波免费，第 4 波前弹购买层，上传到 itch 当 "Play in browser" 用 |
+| 付费完整包 | [`steam/itch/ZombieVillage_v1.0.zip`](steam/itch/ZombieVillage_v1.0.zip) | exe + apk + 完整网页版 + 说明，itch 定价 $2 |
+| 页面素材 | [`steam/itch/cover_630x500.png`](steam/itch/cover_630x500.png)、`steam/itch/screenshots/` | 封面 1260×1000、6 张 1920×1080 实机截图 |
+| 上架文案 | [`steam/itch/itch页面文案.md`](steam/itch/itch页面文案.md) | 中英双语文案、10 个标签、定价与上传顺序 |
+
+试玩版由 [`web/build_demo.py`](web/build_demo.py) 从完整版 `zombie-garage-fps.html` 自动生成：注入购买闸门层、在第 4 波前拦 `startWave()`、波间休息结束改走 `demoGate()`。改完完整版跑一次脚本即可同步试玩版：
+
+```
+cd web && python build_demo.py
+```
+
+闸门验收脚本：[`web/_test_gate.py`](web/_test_gate.py)（模拟打完第 3 波，验证第 4 波被拦、购买层自动弹出、强开也无效）。
