@@ -11,13 +11,13 @@ for d, size in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xx
     os.makedirs(outdir, exist_ok=True)
     src.resize((size, size), Image.LANCZOS).save(os.path.join(outdir, "ic_launcher.png"))
 
-# 自适应图标前景（8.0+）：留安全边距，透明底
+# 自适应图标前景（8.0+）：整幅画面铺满，交给启动器遮罩裁剪
+zoom = int(432 * 1.12)
+fx0 = (src.width - int(src.width / 1.12)) // 2
+art = src.crop((fx0, fx0, src.width - fx0, src.height - fx0)).resize((zoom, zoom), Image.LANCZOS).convert("RGBA")
 fg = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-inner = int(432 * 0.72)
-face = src.resize((inner, inner), Image.LANCZOS).convert("RGBA")
-mask = Image.new("L", (inner, inner), 0)
-ImageDraw.Draw(mask).rounded_rectangle([0, 0, inner - 1, inner - 1], radius=int(inner * 0.22), fill=255)
-fg.paste(face, ((432 - inner) // 2, (432 - inner) // 2), mask)
+off = (432 - zoom) // 2
+fg.paste(art, (off, off))
 os.makedirs(os.path.join(res, "drawable-nodpi"), exist_ok=True)
 fg.save(os.path.join(res, "drawable-nodpi", "ic_launcher_foreground.png"))
 print("icons ok")
